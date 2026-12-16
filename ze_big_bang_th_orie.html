@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ze Big Bang Théorie — V1.1</title>
+  <!-- Tailwind CSS pour l'interface responsive et les modales -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #030612;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .glass-panel {
+      background: rgba(11, 17, 36, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 50%, #c084fc 100%);
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 10px 28px rgba(99, 102, 241, 0.45);
+    }
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-sky-400 selection:text-slate-950">
+  <!-- Canvas principal du jeu -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD en partie -->
+  <header id="hud" class="hidden fixed top-0 left-0 right-0 z-20 pointer-events-none px-3 pt-3 sm:px-6 sm:pt-5">
+    <div class="max-w-4xl mx-auto flex items-start justify-between gap-2">
+      <!-- Compteurs Score & Record -->
+      <div class="flex flex-col items-start">
+        <div class="flex items-center gap-2 sm:gap-3 pointer-events-auto">
+          <div class="rounded-2xl border border-sky-400/30 bg-slate-950/75 px-3.5 py-2 backdrop-blur-md shadow-lg">
+            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-sky-300/90">Score</div>
+            <div id="score-display" class="text-lg sm:text-2xl font-extrabold text-white tabular-nums">0</div>
+          </div>
+
+          <button id="best-pill" type="button" title="Record personnel" class="text-left rounded-2xl border border-amber-400/30 bg-slate-950/75 px-3.5 py-2 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-amber-300/90">Record</div>
+            <div id="best-display" class="text-lg sm:text-2xl font-extrabold text-amber-200 tabular-nums">0</div>
+          </button>
+
+          <div class="hidden sm:block rounded-2xl border border-fuchsia-400/25 bg-slate-950/70 px-3.5 py-2 backdrop-blur-md shadow-lg">
+            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-fuchsia-300/90">Objectif</div>
+            <div class="text-sm sm:text-base font-bold text-fuchsia-100">2 000 pts • Big Bang</div>
+          </div>
+        </div>
+        <!-- Bannière de statut (Bouclier, paliers débloqués...) -->
+        <div id="status-banner" class="hidden"></div>
+      </div>
+
+      <!-- Boutons Son & Pause -->
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button id="btn-mute" type="button" aria-label="Activer ou couper le son" class="p-3 rounded-2xl border border-slate-700/80 bg-slate-950/80 hover:bg-slate-900 text-slate-200 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+          <svg id="icon-sound-on" class="w-5 h-5 sm:w-6 sm:h-6 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="icon-sound-off" class="hidden w-5 h-5 sm:w-6 sm:h-6 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+
+        <button id="btn-pause" type="button" aria-label="Pause" class="p-3 rounded-2xl border border-slate-700/80 bg-slate-950/80 hover:bg-slate-900 text-slate-200 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+          <svg id="icon-pause" class="w-5 h-5 sm:w-6 sm:h-6 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6v12M14 6v12" />
+          </svg>
+          <svg id="icon-play" class="hidden w-5 h-5 sm:w-6 sm:h-6 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5v14l11-7z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bandeau Cinématique -->
+  <section id="cutscene-hud" class="hidden fixed inset-x-0 bottom-5 sm:bottom-8 z-20 pointer-events-none px-4">
+    <div class="max-w-lg mx-auto glass-panel rounded-3xl p-4 sm:p-5 text-center">
+      <div class="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-sky-300">
+        <span>Cinématique</span>
+        <span id="cutscene-timer" class="rounded-full bg-sky-500/20 border border-sky-400/35 px-2.5 py-0.5 tabular-nums">0.0s</span>
+      </div>
+      <h2 id="cutscene-title" class="mt-1.5 text-lg sm:text-xl font-extrabold text-white">Arrivée dans l’Espace</h2>
+      <p id="cutscene-subtitle" class="mt-1 text-xs sm:text-sm text-slate-300">Ton noyau émerge dans le cosmos...</p>
+      <div class="mt-3 w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div id="cutscene-bar" class="h-full w-0 bg-gradient-to-r from-sky-400 via-indigo-400 to-fuchsia-400 transition-all duration-75"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Écran d'accueil -->
+  <section id="start-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 sm:p-8 text-center">
+      <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-3.5 py-1 text-xs font-bold tracking-wider uppercase text-amber-200">
+        Édition Cosmos • Tactile & Clavier
+      </div>
+
+      <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-amber-200 via-sky-300 to-fuchsia-300 bg-clip-text text-transparent">
+        Ze Big Bang Théorie
+      </h1>
+
+      <div class="mt-2 flex items-center justify-center gap-2.5 text-xs sm:text-sm text-slate-300">
+        <span>un jeu proposé par <strong class="text-white font-semibold">Jacob</strong></span>
+        <span class="rounded-md border border-cyan-400/35 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-bold tracking-wider text-cyan-300">
+          V1.1
+        </span>
+      </div>
+
+      <p class="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed">
+        Pilote ton noyau cosmique avec ton doigt, la souris ou les flèches. Attrape les étoiles (<span class="text-emerald-300 font-semibold">+5 pts</span>), survole le vide (<span class="text-sky-300 font-semibold">+0,5 pt/s</span>), esquive les astéroïdes et atteins <span class="text-amber-300 font-bold">2 000 points</span> pour déclencher le <span class="text-fuchsia-300 font-bold">Big Bang</span> !
+      </p>
+
+      <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="btn-start" type="button" class="btn-primary w-full sm:w-auto px-7 py-3.5 rounded-2xl text-white font-bold text-base shadow-lg cursor-pointer">
+          Jouer maintenant
+        </button>
+        <button id="btn-tutorial" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl border border-indigo-400/35 bg-slate-900/80 hover:bg-slate-800 text-indigo-200 font-semibold text-base transition cursor-pointer">
+          Tutoriel (1 à 1)
+        </button>
+      </div>
+
+      <p class="mt-5 text-[11px] text-slate-400">
+        Record sauvegardé localement • Code secret : <span class="text-slate-300 font-semibold">bigbang</span> ou triple-tap à 2 doigts
+      </p>
+    </div>
+  </section>
+
+  <!-- Modale Tutoriel 1 à 1 -->
+  <section id="tutorial-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2">
+        <span id="tutorial-step-badge" class="text-xs font-bold uppercase tracking-wider text-slate-400">Élément 1 / 8</span>
+        <button id="btn-tutorial-close" type="button" class="rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 cursor-pointer">
+          Fermer ✕
+        </button>
+      </div>
+
+      <!-- Zone d'aperçu animé de l'élément -->
+      <div class="mt-3 rounded-2xl overflow-hidden border border-slate-700/70 bg-slate-950">
+        <canvas id="tutorial-canvas" class="w-full h-44 block"></canvas>
+      </div>
+
+      <div class="mt-4">
+        <span id="tutorial-verdict-badge" class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tracking-wider uppercase bg-sky-500/20 text-sky-300 border-sky-400/40">
+          TON NOYAU
+        </span>
+        <h3 id="tutorial-title" class="mt-2 text-xl font-extrabold text-white">Le Noyau Cosmique</h3>
+        <p id="tutorial-desc" class="mt-1.5 text-sm text-slate-300 leading-relaxed">
+          Description de l’élément.
+        </p>
+      </div>
+
+      <!-- Points de navigation -->
+      <div id="tutorial-dots" class="mt-4 flex items-center justify-center gap-1.5"></div>
+
+      <div class="mt-5 flex items-center justify-between gap-3">
+        <button id="btn-tutorial-prev" type="button" class="flex-1 py-3 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 disabled:opacity-40 text-slate-200 font-semibold text-sm transition cursor-pointer">
+          ← Précédent
+        </button>
+        <button id="btn-tutorial-next" type="button" class="btn-primary flex-1 py-3 rounded-2xl text-white font-bold text-sm shadow-md cursor-pointer">
+          Suivant →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modale Pause -->
+  <section id="pause-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center">
+      <h2 class="text-2xl font-extrabold text-white">Jeu en Pause</h2>
+      <p class="mt-1.5 text-sm text-slate-300">Reprends ton vol quand tu es prêt.</p>
+
+      <div class="mt-6 flex flex-col gap-3">
+        <button id="btn-resume" type="button" class="btn-primary w-full py-3.5 rounded-2xl text-white font-bold text-base cursor-pointer">
+          Reprendre
+        </button>
+        <button id="btn-restart-pause" type="button" class="w-full py-3 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-sm cursor-pointer">
+          Recommencer la partie
+        </button>
+        <button id="btn-menu-pause" type="button" class="w-full py-3 rounded-2xl border border-slate-800 bg-slate-950/70 hover:bg-slate-900 text-slate-400 font-semibold text-sm cursor-pointer">
+          Retour à l’accueil
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modale Fin de Partie (Game Over) -->
+  <section id="gameover-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 sm:p-8 text-center">
+      <div class="inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
+        Noyau Détruit
+      </div>
+      <h2 class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-white">Fin de la traversée</h2>
+      <p id="gameover-reason" class="mt-1.5 text-sm text-slate-300">L’Astéroïde Diablotin Vert a détruit ton noyau.</p>
+
+      <div class="mt-5 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-3.5">
+          <div class="text-xs font-semibold uppercase text-slate-400">Score</div>
+          <div id="final-score" class="mt-1 text-2xl font-extrabold text-white tabular-nums">0</div>
+        </div>
+        <div class="rounded-2xl border border-amber-400/30 bg-amber-950/30 p-3.5">
+          <div class="text-xs font-semibold uppercase text-amber-300/90">Record</div>
+          <div id="final-best" class="mt-1 text-2xl font-extrabold text-amber-200 tabular-nums">0</div>
+        </div>
+      </div>
+
+      <div id="new-best-badge" class="hidden mt-3 inline-flex items-center rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200">
+        ★ Nouveau record battu !
+      </div>
+
+      <div class="mt-6 flex flex-col sm:flex-row gap-3">
+        <button id="btn-retry" type="button" class="btn-primary flex-1 py-3.5 rounded-2xl text-white font-bold text-base cursor-pointer">
+          Rejouer
+        </button>
+        <button id="btn-menu-over" type="button" class="flex-1 py-3.5 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-base cursor-pointer">
+          Accueil
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    /**
+     * Ze Big Bang Théorie — V1.1
+     * Jeu tactile et réflexe complet, autonome et prêt pour GitHub Pages.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY_BEST = 'ze_big_bang_theorie_best_v1_1';
+
+      const CONFIG = {
+        passiveFlightPointsPerSecond: 0.5,
+        starPoints: 5,
+        goldStarPoints: 25,
+        goldStarUnlockScore: 100,
+        purpleMeteorUnlockScore: 200,
+        purpleMeteorPenaltyRatio: 0.40,
+        shieldUnlockScore: 300,
+        shieldDuration: 6.0,
+        bigBangTargetScore: 2000,
+        muhammedPenaltyRatio: 0.10,
+        yohanPenaltyRatio: 0.90,
+        muhammedCutsceneDuration: 10.0,
+        yohanCutsceneDuration: 20.0,
+        devilCutsceneDuration: 30.0,
+        returnSpaceDuration: 2.2,
+        bigBangCutsceneDuration: 20.0,
+        introDuration: 2.4,
+        peaceful500Duration: 3.2,
+        peaceful500Interval: 500
+      };
+
+      const STATE = {
+        MENU: 'menu',
+        PLAYING: 'playing',
+        PAUSED: 'paused',
+        CUTSCENE: 'cutscene',
+        GAMEOVER: 'gameover'
+      };
+
+      const CUTSCENE = {
+        NONE: null,
+        INTRO: 'intro',
+        MUHAMMED: 'muhammed',
+        YOHAN: 'yohan',
+        DEVIL: 'devil',
+        RETURN_SPACE: 'return_space',
+        PEACEFUL_500: 'peaceful_500',
+        BIG_BANG: 'big_bang'
+      };
+
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+
+      const ui = {
+        hud: document.getElementById('hud'),
+        score: document.getElementById('score-display'),
+        best: document.getElementById('best-display'),
+        bestPill: document.getElementById('best-pill'),
+        statusBanner: document.getElementById('status-banner'),
+        btnPause: document.getElementById('btn-pause'),
+        iconPause: document.getElementById('icon-pause'),
+        iconPlay: document.getElementById('icon-play'),
+        btnMute: document.getElementById('btn-mute'),
+        iconSoundOn: document.getElementById('icon-sound-on'),
+        iconSoundOff: document.getElementById('icon-sound-off'),
+        startOverlay: document.getElementById('start-overlay'),
+        btnStart: document.getElementById('btn-start'),
+        btnTutorial: document.getElementById('btn-tutorial'),
+        tutorialOverlay: document.getElementById('tutorial-overlay'),
+        tutorialCanvas: document.getElementById('tutorial-canvas'),
+        tutorialStepBadge: document.getElementById('tutorial-step-badge'),
+        tutorialVerdictBadge: document.getElementById('tutorial-verdict-badge'),
+        tutorialTitle: document.getElementById('tutorial-title'),
+        tutorialDesc: document.getElementById('tutorial-desc'),
+        tutorialDots: document.getElementById('tutorial-dots'),
+        btnTutorialPrev: document.getElementById('btn-tutorial-prev'),
+        btnTutorialNext: document.getElementById('btn-tutorial-next'),
+        btnTutorialClose: document.getElementById('btn-tutorial-close'),
+        pauseOverlay: document.getElementById('pause-overlay'),
+        btnResume: document.getElementById('btn-resume'),
+        btnRestartPause: document.getElementById('btn-restart-pause'),
+        btnMenuPause: document.getElementById('btn-menu-pause'),
+        gameoverOverlay: document.getElementById('gameover-overlay'),
+        gameoverReason: document.getElementById('gameover-reason'),
+        finalScore: document.getElementById('final-score'),
+        finalBest: document.getElementById('final-best'),
+        newBestBadge: document.getElementById('new-best-badge'),
+        btnRetry: document.getElementById('btn-retry'),
+        btnMenuOver: document.getElementById('btn-menu-over'),
+        cutsceneHud: document.getElementById('cutscene-hud'),
+        cutsceneTitle: document.getElementById('cutscene-title'),
+        cutsceneSubtitle: document.getElementById('cutscene-subtitle'),
+        cutsceneTimer: document.getElementById('cutscene-timer'),
+        cutsceneBar: document.getElementById('cutscene-bar')
+      };
+
+      const tutorialCtx = ui.tutorialCanvas ? ui.tutorialCanvas.getContext('2d') : null;
+
+      // Audio synthétique sans fichier externe
+      const sound = (() => {
+        let audioCtx = null;
+        let muted = false;
+
+        function ensureContext() {
+          if (muted) return null;
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        }
+
+        function tone(freq, endFreq, duration, type = 'sine', gainVal = 0.08) {
+          const ctxAudio = ensureContext();
+          if (!ctxAudio) return;
+          try {
+            const now = ctxAudio.currentTime;
+            const osc = ctxAudio.createOscillator();
+            const gain = ctxAudio.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(gainVal, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctxAudio.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (_) {}
+        }
+
+        function updateUi() {
+          if (ui.iconSoundOn) ui.iconSoundOn.classList.toggle('hidden', muted);
+          if (ui.iconSoundOff) ui.iconSoundOff.classList.toggle('hidden', !muted);
+        }
+
+        return {
+          toggleMute() {
+            muted = !muted;
+            updateUi();
+            if (!muted) {
+              tone(520, 740, 0.12, 'triangle', 0.07);
+            }
+          },
+          star() {
+            tone(660, 990, 0.14, 'triangle', 0.08);
+          },
+          goldStar() {
+            tone(780, 1180, 0.16, 'sine', 0.09);
+            setTimeout(() => tone(990, 1480, 0.18, 'triangle', 0.08), 65);
+          },
+          shieldPickup() {
+            tone(420, 760, 0.22, 'sine', 0.09);
+          },
+          shieldBlock() {
+            tone(340, 190, 0.25, 'sawtooth', 0.08);
+          },
+          hitSoft() {
+            tone(240, 95, 0.28, 'sawtooth', 0.09);
+          },
+          hitHeavy() {
+            tone(170, 55, 0.45, 'sawtooth', 0.11);
+          },
+          devil() {
+            tone(130, 42, 0.7, 'sawtooth', 0.13);
+          },
+          peaceful() {
+            tone(440, 554, 0.35, 'sine', 0.06);
+          },
+          bigBang() {
+            tone(90, 680, 0.85, 'sawtooth', 0.1);
+            setTimeout(() => tone(330, 880, 0.9, 'sine', 0.09), 220);
+          }
+        };
+      })();
+
+      let viewW = window.innerWidth || 800;
+      let viewH = window.innerHeight || 600;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let gameState = STATE.MENU;
+      let cutsceneType = CUTSCENE.NONE;
+      let cutsceneElapsed = 0;
+      let cutsceneDuration = 0;
+      let cutscenePayload = {};
+
+      let score = 0;
+      let bestScore = 0;
+      let timeSinceLastStar = 0;
+      let nextPeacefulScore = CONFIG.peaceful500Interval;
+      let shieldTimer = 0;
+      let starSpawnTimer = 0;
+      let hazardSpawnTimer = 0;
+      let screenShake = 0;
+      let bigBangTriggered = false;
+      let unlockedGoldNotified = false;
+      let unlockedPurpleNotified = false;
+      let unlockedShieldNotified = false;
+      let statusMessageTimer = 0;
+
+      const player = {
+        x: 400,
+        y: 300,
+        radius: 17,
+        vx: 0,
+        vy: 0,
+        pulsePhase: 0
+      };
+
+      const pointer = {
+        active: false,
+        x: 400,
+        y: 300
+      };
+
+      const keys = {
+        up: false,
+        down: false,
+        left: false,
+        right: false
+      };
+
+      let stars = [];
+      let hazards = [];
+      let particles = [];
+      let floatingTexts = [];
+      let bgStars = [];
+
+      // Séquence secrète clavier "bigbang"
+      let cheatBuffer = '';
+      // Séquence secrète tactile : 3 tapotements rapides à 2 doigts ou 3 tapotements sur le record
+      let twoFingerTapTimes = [];
+      let bestPillTapTimes = [];
+
+      const TUTORIAL_STEPS = [
+        {
+          key: 'core',
+          badge: 'Élément 1 / 8',
+          verdict: 'TON NOYAU',
+          verdictClass: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
+          title: 'Le Noyau Cosmique',
+          desc: 'C’est toi ! Guide-le avec le doigt, la souris ou les flèches. Chaque seconde sans attraper d’étoile rapporte +0,5 pt, et atteindre 2 000 pts déclenche le Big Bang.'
+        },
+        {
+          key: 'star',
+          badge: 'Élément 2 / 8',
+          verdict: 'BIEN (+5 PTS)',
+          verdictClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+          title: 'Étoile d’Énergie',
+          desc: 'Un bon élément à attraper dès le début de la partie : chaque étoile ajoute +5 points à ton score.'
+        },
+        {
+          key: 'gold_star',
+          badge: 'Élément 3 / 8',
+          verdict: 'BIEN (+25 PTS)',
+          verdictClass: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+          title: 'Étoile Dorée (dès 100 pts)',
+          desc: 'Débloquée à partir de 100 points : cette étoile dorée rapporte +25 points d’un seul coup.'
+        },
+        {
+          key: 'shield',
+          badge: 'Élément 4 / 8',
+          verdict: 'BIEN (BOUCLIER 6S)',
+          verdictClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
+          title: 'Bouclier Cosmique (dès 300 pts)',
+          desc: 'Débloqué à 300 points : protège ton noyau pendant 6 secondes contre les pertes de points et bloque même un impact fatal.'
+        },
+        {
+          key: 'muhammed',
+          badge: 'Élément 5 / 8',
+          verdict: 'DANGEREUX (-10% PTS)',
+          verdictClass: 'bg-rose-500/20 text-rose-300 border-rose-400/40',
+          title: 'Astéroïde MuhamMED',
+          desc: 'Astéroïde rouge dangereux : te fait perdre 10 % de tes points et déclenche une cinématique de 10 s où il explose après t’avoir frôlé, suivie d’un retour vers l’espace.'
+        },
+        {
+          key: 'yohan',
+          badge: 'Élément 6 / 8',
+          verdict: 'DANGEREUX (-90% PTS)',
+          verdictClass: 'bg-orange-500/20 text-orange-300 border-orange-400/40',
+          title: 'Astéroïde YoHAN',
+          desc: 'Astéroïde bleu et vert très dangereux : te fait perdre 90 % de tes points dans une cinématique de 20 s d’éruption et de traversée galactique, puis retour vers l’espace.'
+        },
+        {
+          key: 'purple_meteor',
+          badge: 'Élément 7 / 8',
+          verdict: 'DANGEREUX (-40% PTS)',
+          verdictClass: 'bg-purple-500/20 text-purple-300 border-purple-400/40',
+          title: 'Météorite Violette (dès 200 pts)',
+          desc: 'Apparaît dès 200 points : un danger violet qui te fait perdre 40 % de tes points si tu entres dedans.'
+        },
+        {
+          key: 'devil',
+          badge: 'Élément 8 / 8',
+          verdict: 'DANGEREUX (MORTEL)',
+          verdictClass: 'bg-red-600/25 text-red-200 border-red-400/50',
+          title: 'Astéroïde Diablotin Vert',
+          desc: 'Astéroïde rouge à cornes de diablotin et particules vertes foncées : détruit instantanément ton noyau dans une cinématique de 30 secondes.'
+        }
+      ];
+
+      let tutorialIndex = 0;
+      let tutorialAnimId = null;
+
+      function loadBestScore() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_BEST);
+          const parsed = parseFloat(saved || '0');
+          bestScore = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        } catch (_) {
+          bestScore = 0;
+        }
+        renderScoreHud();
+      }
+
+      function saveBestScore() {
+        try {
+          localStorage.setItem(STORAGE_KEY_BEST, String(Math.floor(bestScore)));
+        } catch (_) {}
+      }
+
+      function formatScore(val) {
+        const clean = Math.max(0, Number.isFinite(val) ? val : 0);
+        const rounded = Math.round(clean * 10) / 10;
+        return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
+      }
+
+      function renderScoreHud() {
+        if (score > bestScore) {
+          bestScore = Math.floor(score);
+          saveBestScore();
+        }
+        if (ui.score) ui.score.textContent = formatScore(score);
+        if (ui.best) ui.best.textContent = formatScore(bestScore);
+      }
+
+      function setStatusBanner(text, tone = 'info', autoHideSeconds = 0) {
+        if (!ui.statusBanner) return;
+        if (!text) {
+          ui.statusBanner.classList.add('hidden');
+          ui.statusBanner.textContent = '';
+          statusMessageTimer = 0;
+          return;
+        }
+        statusMessageTimer = autoHideSeconds;
+        ui.statusBanner.textContent = text;
+        ui.statusBanner.classList.remove('hidden');
+        ui.statusBanner.className = 'mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-md transition ';
+        if (tone === 'shield') {
+          ui.statusBanner.className += 'border-cyan-400/40 bg-cyan-950/75 text-cyan-200';
+        } else if (tone === 'warn') {
+          ui.statusBanner.className += 'border-amber-400/40 bg-amber-950/75 text-amber-200';
+        } else {
+          ui.statusBanner.className += 'border-indigo-400/35 bg-slate-900/75 text-indigo-200';
+        }
+      }
+
+      function initStars() {
+        bgStars = [];
+        const count = Math.max(45, Math.min(130, Math.floor((viewW * viewH) / 11000)));
+        for (let i = 0; i < count; i++) {
+          bgStars.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            r: 0.7 + Math.random() * 1.9,
+            speed: 10 + Math.random() * 26,
+            alpha: 0.25 + Math.random() * 0.65,
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        viewW = Math.max(320, window.innerWidth || document.documentElement.clientWidth || 800);
+        viewH = Math.max(320, window.innerHeight || document.documentElement.clientHeight || 600);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        if (canvas) {
+          canvas.width = Math.floor(viewW * dpr);
+          canvas.height = Math.floor(viewH * dpr);
+        }
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        if (bgStars.length === 0) {
+          initStars();
+        } else {
+          for (const s of bgStars) {
+            if (s.x > viewW) s.x = Math.random() * viewW;
+            if (s.y > viewH) s.y = Math.random() * viewH;
+          }
+        }
+
+        player.x = Math.max(player.radius + 12, Math.min(viewW - player.radius - 12, player.x));
+        player.y = Math.max(player.radius + 12, Math.min(viewH - player.radius - 12, player.y));
+        resizeTutorialCanvas();
+      }
+
+      function resizeTutorialCanvas() {
+        if (!ui.tutorialCanvas || !tutorialCtx) return;
+        const rect = ui.tutorialCanvas.getBoundingClientRect();
+        const w = Math.max(240, rect.width || 360);
+        const h = Math.max(140, rect.height || 176);
+        const tDpr = Math.min(window.devicePixelRatio || 1, 2);
+        ui.tutorialCanvas.width = Math.floor(w * tDpr);
+        ui.tutorialCanvas.height = Math.floor(h * tDpr);
+        tutorialCtx.setTransform(tDpr, 0, 0, tDpr, 0, 0);
+      }
+
+      function spawnParticles(x, y, color, count = 12, speedMin = 40, speedMax = 180) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = speedMin + Math.random() * (speedMax - speedMin);
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 2 + Math.random() * 3.5,
+            color,
+            alpha: 1,
+            life: 0.35 + Math.random() * 0.45,
+            maxLife: 0.8
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color = '#ffffff') {
+        floatingTexts.push({
+          x,
+          y,
+          vy: -38,
+          text,
+          color,
+          alpha: 1,
+          life: 1.05
+        });
+      }
+
+      function spawnStar() {
+        const margin = 44;
+        const x = margin + Math.random() * Math.max(60, viewW - margin * 2);
+        const y = -24;
+        const vy = 95 + Math.random() * 75 + Math.min(110, score * 0.04);
+
+        let kind = 'normal';
+        const roll = Math.random();
+        if (score >= CONFIG.shieldUnlockScore && roll < 0.12) {
+          kind = 'shield';
+        } else if (score >= CONFIG.goldStarUnlockScore && roll < 0.34) {
+          kind = 'gold';
+        }
+
+        stars.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 32,
+          vy,
+          radius: kind === 'shield' ? 16 : kind === 'gold' ? 15 : 13,
+          kind,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnHazard() {
+        const margin = 48;
+        const x = margin + Math.random() * Math.max(60, viewW - margin * 2);
+        const y = -34;
+        const speedBoost = Math.min(150, score * 0.065);
+        const vy = 115 + Math.random() * 85 + speedBoost;
+
+        let kind = 'muhammed';
+        const roll = Math.random();
+
+        if (score >= CONFIG.purpleMeteorUnlockScore && roll < 0.22) {
+          kind = 'purple_meteor';
+        } else if (roll < 0.48) {
+          kind = 'muhammed';
+        } else if (roll < 0.78) {
+          kind = 'yohan';
+        } else {
+          kind = 'devil';
+        }
+
+        hazards.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 55,
+          vy,
+          radius: kind === 'devil' ? 22 : kind === 'yohan' ? 20 : 18,
+          kind,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 3.2
+        });
+      }
+
+      function setGameState(nextState) {
+        gameState = nextState;
+
+        if (ui.startOverlay) ui.startOverlay.classList.toggle('hidden', gameState !== STATE.MENU);
+        if (ui.pauseOverlay) ui.pauseOverlay.classList.toggle('hidden', gameState !== STATE.PAUSED);
+        if (ui.gameoverOverlay) ui.gameoverOverlay.classList.toggle('hidden', gameState !== STATE.GAMEOVER);
+        if (ui.cutsceneHud) ui.cutsceneHud.classList.toggle('hidden', gameState !== STATE.CUTSCENE);
+        if (ui.hud) ui.hud.classList.toggle('hidden', gameState === STATE.MENU || gameState === STATE.CUTSCENE);
+
+        if (ui.iconPause && ui.iconPlay) {
+          const isPaused = gameState === STATE.PAUSED;
+          ui.iconPause.classList.toggle('hidden', isPaused);
+          ui.iconPlay.classList.toggle('hidden', !isPaused);
+        }
+      }
+
+      function startCutscene(type, duration, title, subtitle, payload = {}) {
+        cutsceneType = type;
+        cutsceneElapsed = 0;
+        cutsceneDuration = Math.max(0.5, duration);
+        cutscenePayload = payload;
+        if (ui.cutsceneTitle) ui.cutsceneTitle.textContent = title;
+        if (ui.cutsceneSubtitle) ui.cutsceneSubtitle.textContent = subtitle;
+        if (ui.cutsceneTimer) ui.cutsceneTimer.textContent = `${cutsceneDuration.toFixed(1)}s`;
+        if (ui.cutsceneBar) ui.cutsceneBar.style.width = '0%';
+        setGameState(STATE.CUTSCENE);
+      }
+
+      function startGame() {
+        closeTutorial();
+        score = 0;
+        timeSinceLastStar = 0;
+        nextPeacefulScore = CONFIG.peaceful500Interval;
+        shieldTimer = 0;
+        starSpawnTimer = 0.25;
+        hazardSpawnTimer = 0.9;
+        screenShake = 0;
+        bigBangTriggered = false;
+        unlockedGoldNotified = false;
+        unlockedPurpleNotified = false;
+        unlockedShieldNotified = false;
+        statusMessageTimer = 0;
+        stars = [];
+        hazards = [];
+        particles = [];
+        floatingTexts = [];
+
+        player.x = viewW * 0.5;
+        player.y = viewH * 0.72;
+        player.vx = 0;
+        player.vy = 0;
+        pointer.active = false;
+        pointer.x = player.x;
+        pointer.y = player.y;
+
+        renderScoreHud();
+        setStatusBanner('');
+
+        sound.peaceful();
+        startCutscene(
+          CUTSCENE.INTRO,
+          CONFIG.introDuration,
+          'Arrivée dans l’Espace',
+          'Ton noyau émerge dans le cosmos infini...',
+          { startX: viewW * 0.5, startY: viewH + 50, targetX: viewW * 0.5, targetY: viewH * 0.72 }
+        );
+      }
+
+      function triggerBigBangEnding() {
+        if (bigBangTriggered && gameState === STATE.CUTSCENE && cutsceneType === CUTSCENE.BIG_BANG) {
+          return;
+        }
+        bigBangTriggered = true;
+        closeTutorial();
+        score = Math.max(score, CONFIG.bigBangTargetScore);
+        renderScoreHud();
+        setStatusBanner('');
+        sound.bigBang();
+        startCutscene(
+          CUTSCENE.BIG_BANG,
+          CONFIG.bigBangCutsceneDuration,
+          'Le Big Bang & La Création',
+          'Ton noyau rejoint le cœur du Big Bang...',
+          { px: player.x, py: player.y }
+        );
+      }
+
+      function presentGameOverModal(reasonText) {
+        if (score > bestScore) {
+          bestScore = Math.floor(score);
+          saveBestScore();
+        }
+        const isNewBest = Math.floor(score) >= bestScore && bestScore > 0;
+        if (ui.gameoverReason) ui.gameoverReason.textContent = reasonText || 'Ton noyau a été détruit.';
+        if (ui.finalScore) ui.finalScore.textContent = formatScore(score);
+        if (ui.finalBest) ui.finalBest.textContent = formatScore(bestScore);
+        if (ui.newBestBadge) ui.newBestBadge.classList.toggle('hidden', !isNewBest);
+        setStatusBanner('');
+        setGameState(STATE.GAMEOVER);
+      }
+
+      function togglePause() {
+        if (gameState === STATE.PLAYING) {
+          setGameState(STATE.PAUSED);
+        } else if (gameState === STATE.PAUSED) {
+          setGameState(STATE.PLAYING);
+        }
+      }
+
+      function checkMilestoneUnlocks() {
+        if (!unlockedGoldNotified && score >= CONFIG.goldStarUnlockScore) {
+          unlockedGoldNotified = true;
+          setStatusBanner('Nouvel élément : Étoile Dorée (+25 pts) !', 'warn', 3.5);
+        } else if (!unlockedPurpleNotified && score >= CONFIG.purpleMeteorUnlockScore) {
+          unlockedPurpleNotified = true;
+          setStatusBanner('Attention : Météorite Violette (-40%) débloquée !', 'warn', 3.5);
+        } else if (!unlockedShieldNotified && score >= CONFIG.shieldUnlockScore) {
+          unlockedShieldNotified = true;
+          setStatusBanner('Nouvel élément : Bouclier Cosmique (6s) !', 'shield', 3.5);
+        }
+      }
+
+      function handleHazardCollision(hazard) {
+        // Si le bouclier actif protège le noyau
+        if (shieldTimer > 0) {
+          shieldTimer = 0;
+          sound.shieldBlock();
+          spawnParticles(hazard.x, hazard.y, '#38bdf8', 18, 60, 220);
+          addFloatingText(player.x, player.y - 24, 'BOUCLIER ACTIF !', '#7dd3fc');
+          setStatusBanner('');
+          return;
+        }
+
+        if (hazard.kind === 'muhammed') {
+          const lost = score * CONFIG.muhammedPenaltyRatio;
+          score = Math.max(0, score - lost);
+          renderScoreHud();
+          sound.hitSoft();
+          screenShake = 8;
+          spawnParticles(hazard.x, hazard.y, '#fb7185', 16, 50, 190);
+          addFloatingText(player.x, player.y - 22, `-${formatScore(lost)} pts (-10%)`, '#fda4af');
+          startCutscene(
+            CUTSCENE.MUHAMMED,
+            CONFIG.muhammedCutsceneDuration,
+            'Astéroïde MuhamMED',
+            'Il frôle ton noyau et explose (-10% de points)...',
+            { px: player.x, py: player.y, hx: hazard.x, hy: hazard.y }
+          );
+        } else if (hazard.kind === 'yohan') {
+          const lost = score * CONFIG.yohanPenaltyRatio;
+          score = Math.max(0, score - lost);
+          renderScoreHud();
+          sound.hitHeavy();
+          screenShake = 13;
+          spawnParticles(hazard.x, hazard.y, '#34d399', 22, 60, 240);
+          addFloatingText(player.x, player.y - 22, `-${formatScore(lost)} pts (-90%)`, '#6ee7b7');
+          startCutscene(
+            CUTSCENE.YOHAN,
+            CONFIG.yohanCutsceneDuration,
+            'Astéroïde YoHAN',
+            'Éruption dans le noyau puis traversée galactique (-90% de points)...',
+            { px: player.x, py: player.y, hx: hazard.x, hy: hazard.y }
+          );
+        } else if (hazard.kind === 'purple_meteor') {
+          const lost = score * CONFIG.purpleMeteorPenaltyRatio;
+          score = Math.max(0, score - lost);
+          renderScoreHud();
+          sound.hitSoft();
+          screenShake = 9;
+          spawnParticles(hazard.x, hazard.y, '#c084fc', 18, 50, 200);
+          addFloatingText(player.x, player.y - 22, `-${formatScore(lost)} pts (-40%)`, '#d8b4fe');
+        } else if (hazard.kind === 'devil') {
+          score = 0;
+          renderScoreHud();
+          sound.devil();
+          screenShake = 18;
+          spawnParticles(hazard.x, hazard.y, '#15803d', 28, 70, 260);
+          spawnParticles(hazard.x, hazard.y, '#ef4444', 20, 60, 220);
+          startCutscene(
+            CUTSCENE.DEVIL,
+            CONFIG.devilCutsceneDuration,
+            'Astéroïde Diablotin Vert',
+            'Le diablotin vert détruit ton noyau...',
+            { px: player.x, py: player.y, hx: hazard.x, hy: hazard.y }
+          );
+        }
+      }
+
+      function updatePlaying(dt) {
+        player.pulsePhase += dt * 4.5;
+
+        // Gain passif : 0,5 point par seconde sans attraper d'étoile
+        timeSinceLastStar += dt;
+        const passiveGain = dt * CONFIG.passiveFlightPointsPerSecond;
+        score += passiveGain;
+        renderScoreHud();
+        checkMilestoneUnlocks();
+
+        // Vérification objectif Big Bang à 2000 points
+        if (score >= CONFIG.bigBangTargetScore) {
+          triggerBigBangEnding();
+          return;
+        }
+
+        // Cinématique paisible tous les 500 points
+        if (score >= nextPeacefulScore) {
+          nextPeacefulScore += CONFIG.peaceful500Interval;
+          sound.peaceful();
+          startCutscene(
+            CUTSCENE.PEACEFUL_500,
+            CONFIG.peaceful500Duration,
+            'Vol Paisible dans l’Espace',
+            'Ton noyau plane tranquillement au milieu des étoiles...',
+            { px: player.x, py: player.y }
+          );
+          return;
+        }
+
+        // Gestion du bouclier actif ou des notifications temporaires
+        if (shieldTimer > 0) {
+          shieldTimer = Math.max(0, shieldTimer - dt);
+          if (shieldTimer > 0) {
+            setStatusBanner(`Bouclier Cosmique : ${shieldTimer.toFixed(1)}s`, 'shield');
+          } else {
+            setStatusBanner('');
+          }
+        } else if (statusMessageTimer > 0) {
+          statusMessageTimer = Math.max(0, statusMessageTimer - dt);
+          if (statusMessageTimer === 0) {
+            setStatusBanner('');
+          }
+        }
+
+        // Déplacement du noyau (clavier ou pointeur/tactile)
+        const moveSpeed = 390;
+        let moveX = 0;
+        let moveY = 0;
+        if (keys.left) moveX -= 1;
+        if (keys.right) moveX += 1;
+        if (keys.up) moveY -= 1;
+        if (keys.down) moveY += 1;
+
+        if (moveX !== 0 || moveY !== 0) {
+          const len = Math.hypot(moveX, moveY) || 1;
+          player.x += (moveX / len) * moveSpeed * dt;
+          player.y += (moveY / len) * moveSpeed * dt;
+          pointer.active = false;
+        } else if (pointer.active) {
+          const dx = pointer.x - player.x;
+          const dy = pointer.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 1) {
+            const followFactor = Math.min(1, dt * 15);
+            player.x += dx * followFactor;
+            player.y += dy * followFactor;
+          }
+        }
+
+        const pad = player.radius + 10;
+        player.x = Math.max(pad, Math.min(viewW - pad, player.x));
+        player.y = Math.max(pad, Math.min(viewH - pad, player.y));
+
+        // Apparition des étoiles et bonus
+        starSpawnTimer -= dt;
+        if (starSpawnTimer <= 0) {
+          spawnStar();
+          starSpawnTimer = Math.max(0.45, 0.95 - Math.min(0.4, score * 0.0002));
+        }
+
+        // Apparition des astéroïdes et météorites
+        hazardSpawnTimer -= dt;
+        if (hazardSpawnTimer <= 0) {
+          spawnHazard();
+          hazardSpawnTimer = Math.max(0.42, 1.15 - Math.min(0.65, score * 0.00035));
+        }
+
+        // Mise à jour des étoiles
+        for (let i = stars.length - 1; i >= 0; i--) {
+          const s = stars[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.phase += dt * 5;
+
+          if (s.x < 20 || s.x > viewW - 20) s.vx *= -1;
+
+          const dist = Math.hypot(player.x - s.x, player.y - s.y);
+          if (dist <= player.radius + s.radius) {
+            timeSinceLastStar = 0;
+            if (s.kind === 'gold') {
+              score += CONFIG.goldStarPoints;
+              sound.goldStar();
+              spawnParticles(s.x, s.y, '#fbbf24', 16, 45, 180);
+              addFloatingText(s.x, s.y - 12, `+${CONFIG.goldStarPoints} pts`, '#fde047');
+            } else if (s.kind === 'shield') {
+              shieldTimer = CONFIG.shieldDuration;
+              sound.shieldPickup();
+              spawnParticles(s.x, s.y, '#38bdf8', 16, 45, 180);
+              addFloatingText(s.x, s.y - 12, 'BOUCLIER !', '#7dd3fc');
+              setStatusBanner(`Bouclier Cosmique : ${shieldTimer.toFixed(1)}s`, 'shield');
+            } else {
+              score += CONFIG.starPoints;
+              sound.star();
+              spawnParticles(s.x, s.y, '#34d399', 12, 40, 150);
+              addFloatingText(s.x, s.y - 12, `+${CONFIG.starPoints} pts`, '#6ee7b7');
+            }
+            renderScoreHud();
+            checkMilestoneUnlocks();
+            stars.splice(i, 1);
+
+            if (score >= CONFIG.bigBangTargetScore) {
+              triggerBigBangEnding();
+              return;
+            }
+            continue;
+          }
+
+          if (s.y > viewH + 40) {
+            stars.splice(i, 1);
+          }
+        }
+
+        // Mise à jour des dangers
+        for (let i = hazards.length - 1; i >= 0; i--) {
+          const h = hazards[i];
+          h.x += h.vx * dt;
+          h.y += h.vy * dt;
+          h.rot += h.vRot * dt;
+
+          if (h.x < 24 || h.x > viewW - 24) h.vx *= -1;
+
+          const dist = Math.hypot(player.x - h.x, player.y - h.y);
+          if (dist <= player.radius + h.radius * 0.85) {
+            hazards.splice(i, 1);
+            handleHazardCollision(h);
+            return;
+          }
+
+          if (h.y > viewH + 50) {
+            hazards.splice(i, 1);
+          }
+        }
+      }
+
+      function updateCutscene(dt) {
+        cutsceneElapsed += dt;
+        const progress = Math.min(1, cutsceneElapsed / cutsceneDuration);
+        const remaining = Math.max(0, cutsceneDuration - cutsceneElapsed);
+
+        if (ui.cutsceneTimer) ui.cutsceneTimer.textContent = `${remaining.toFixed(1)}s`;
+        if (ui.cutsceneBar) ui.cutsceneBar.style.width = `${(progress * 100).toFixed(1)}%`;
+
+        if (cutsceneType === CUTSCENE.INTRO) {
+          const ease = 1 - Math.pow(1 - progress, 3);
+          const sy = cutscenePayload.startY ?? viewH + 50;
+          const ty = cutscenePayload.targetY ?? viewH * 0.72;
+          player.x = viewW * 0.5;
+          player.y = sy + (ty - sy) * ease;
+        } else if (cutsceneType === CUTSCENE.MUHAMMED) {
+          if (progress > 0.35 && !cutscenePayload.exploded) {
+            cutscenePayload.exploded = true;
+            const ex = viewW * 0.5 + 32;
+            const ey = viewH * 0.5;
+            spawnParticles(ex, ey, '#fb7185', 34, 60, 260);
+            spawnParticles(ex, ey, '#fde047', 20, 40, 180);
+          }
+        } else if (cutsceneType === CUTSCENE.YOHAN) {
+          if (Math.random() < dt * 28) {
+            spawnParticles(viewW * 0.5, viewH * 0.5, '#34d399', 3, 40, 160);
+            spawnParticles(viewW * 0.5, viewH * 0.5, '#38bdf8', 2, 40, 160);
+          }
+        } else if (cutsceneType === CUTSCENE.DEVIL) {
+          if (Math.random() < dt * 26) {
+            spawnParticles(viewW * 0.5, viewH * 0.5, '#15803d', 3, 50, 190);
+            spawnParticles(viewW * 0.5, viewH * 0.5, '#dc2626', 2, 45, 175);
+          }
+        } else if (cutsceneType === CUTSCENE.RETURN_SPACE) {
+          const ease = 1 - Math.pow(1 - progress, 2.5);
+          player.x = (cutscenePayload.fromX ?? viewW * 0.5) + ((viewW * 0.5) - (cutscenePayload.fromX ?? viewW * 0.5)) * ease;
+          player.y = (cutscenePayload.fromY ?? viewH * 0.72) + ((viewH * 0.72) - (cutscenePayload.fromY ?? viewH * 0.72)) * ease;
+        } else if (cutsceneType === CUTSCENE.BIG_BANG) {
+          if (ui.cutsceneSubtitle) {
+            if (progress < 0.32) {
+              ui.cutsceneSubtitle.textContent = 'Ton noyau plonge dans le cœur du Big Bang...';
+            } else if (progress < 0.70) {
+              ui.cutsceneSubtitle.textContent = 'La Terre se forme au milieu du cosmos...';
+            } else if (progress < 0.88) {
+              ui.cutsceneSubtitle.textContent = 'Une main divine passe soudain au-dessus de la Terre...';
+            } else {
+              ui.cutsceneSubtitle.textContent = 'Le silence cosmique s’installe...';
+            }
+          }
+        }
+
+        if (cutsceneElapsed >= cutsceneDuration) {
+          if (cutsceneType === CUTSCENE.INTRO || cutsceneType === CUTSCENE.RETURN_SPACE || cutsceneType === CUTSCENE.PEACEFUL_500) {
+            player.x = viewW * 0.5;
+            player.y = viewH * 0.72;
+            pointer.x = player.x;
+            pointer.y = player.y;
+            setGameState(STATE.PLAYING);
+          } else if (cutsceneType === CUTSCENE.MUHAMMED) {
+            startCutscene(
+              CUTSCENE.RETURN_SPACE,
+              CONFIG.returnSpaceDuration,
+              'Retour vers l’Espace',
+              'Ton noyau reprend sa position dans le cosmos...',
+              { fromX: viewW * 0.38, fromY: viewH * 0.62 }
+            );
+          } else if (cutsceneType === CUTSCENE.YOHAN) {
+            startCutscene(
+              CUTSCENE.RETURN_SPACE,
+              CONFIG.returnSpaceDuration,
+              'Retour vers l’Espace',
+              'Ton noyau revient doucement en place après la traversée...',
+              { fromX: viewW * 0.65, fromY: viewH * 0.38 }
+            );
+          } else if (cutsceneType === CUTSCENE.DEVIL) {
+            presentGameOverModal('L’Astéroïde Diablotin Vert a détruit ton noyau.');
+          } else if (cutsceneType === CUTSCENE.BIG_BANG) {
+            bigBangTriggered = false;
+            setGameState(STATE.MENU);
+          }
+        }
+      }
+
+      function updateEffects(dt) {
+        if (screenShake > 0) {
+          screenShake = Math.max(0, screenShake - dt * 28);
+        }
+
+        for (const s of bgStars) {
+          s.y += s.speed * dt * (gameState === STATE.CUTSCENE && cutsceneType === CUTSCENE.BIG_BANG ? 2.4 : 1);
+          s.twinkle += dt * 3;
+          if (s.y > viewH + 8) {
+            s.y = -8;
+            s.x = Math.random() * viewW;
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.life -= dt;
+          p.alpha = Math.max(0, p.life / p.maxLife);
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+          }
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          ft.alpha = Math.max(0, ft.life / 1.05);
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+          }
+        }
+      }
+
+      function drawBackground(c, w, h) {
+        const grad = c.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+        grad.addColorStop(0, '#131b3a');
+        grad.addColorStop(0.55, '#070b19');
+        grad.addColorStop(1, '#02040a');
+        c.fillStyle = grad;
+        c.fillRect(0, 0, w, h);
+
+        for (const s of bgStars) {
+          const tw = 0.65 + 0.35 * Math.sin(s.twinkle);
+          c.save();
+          c.globalAlpha = s.alpha * tw;
+          c.fillStyle = '#e2e8f0';
+          c.beginPath();
+          c.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+      }
+
+      function drawCore(c, x, y, radius, pulse = 0, hasShield = false) {
+        c.save();
+        const glowRadius = radius * (1.85 + 0.14 * Math.sin(pulse));
+        const glow = c.createRadialGradient(x, y, radius * 0.2, x, y, glowRadius);
+        glow.addColorStop(0, 'rgba(125, 211, 252, 0.55)');
+        glow.addColorStop(0.5, 'rgba(99, 102, 241, 0.22)');
+        glow.addColorStop(1, 'rgba(99, 102, 241, 0)');
+        c.fillStyle = glow;
+        c.beginPath();
+        c.arc(x, y, glowRadius, 0, Math.PI * 2);
+        c.fill();
+
+        const bodyGrad = c.createRadialGradient(x - radius * 0.3, y - radius * 0.3, radius * 0.1, x, y, radius);
+        bodyGrad.addColorStop(0, '#ffffff');
+        bodyGrad.addColorStop(0.45, '#7dd3fc');
+        bodyGrad.addColorStop(1, '#4f46e5');
+        c.fillStyle = bodyGrad;
+        c.beginPath();
+        c.arc(x, y, radius, 0, Math.PI * 2);
+        c.fill();
+
+        c.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+        c.lineWidth = 1.6;
+        c.stroke();
+
+        if (hasShield) {
+          c.strokeStyle = 'rgba(56, 189, 248, 0.88)';
+          c.lineWidth = 2.6;
+          c.setLineDash([7, 4]);
+          c.beginPath();
+          c.arc(x, y, radius + 7, 0, Math.PI * 2);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        c.restore();
+      }
+
+      function drawStar(c, x, y, radius, kind = 'normal', phase = 0) {
+        c.save();
+        c.translate(x, y);
+        const scale = 1 + 0.08 * Math.sin(phase);
+        c.scale(scale, scale);
+
+        if (kind === 'shield') {
+          const g = c.createRadialGradient(0, 0, 2, 0, 0, radius * 1.6);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+          g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(0, 0, radius * 1.6, 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = '#0ea5e9';
+          c.strokeStyle = '#bae6fd';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(0, -radius);
+          c.lineTo(radius * 0.85, -radius * 0.45);
+          c.lineTo(radius * 0.65, radius * 0.55);
+          c.lineTo(0, radius);
+          c.lineTo(-radius * 0.65, radius * 0.55);
+          c.lineTo(-radius * 0.85, -radius * 0.45);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.restore();
+          return;
+        }
+
+        const outer = radius;
+        const inner = radius * 0.46;
+        const glowColor = kind === 'gold' ? 'rgba(251, 191, 36, 0.45)' : 'rgba(52, 211, 153, 0.38)';
+        const fillGrad = c.createRadialGradient(0, 0, 1, 0, 0, outer);
+        if (kind === 'gold') {
+          fillGrad.addColorStop(0, '#fef9c3');
+          fillGrad.addColorStop(0.55, '#fbbf24');
+          fillGrad.addColorStop(1, '#d97706');
+        } else {
+          fillGrad.addColorStop(0, '#ecfdf5');
+          fillGrad.addColorStop(0.55, '#34d399');
+          fillGrad.addColorStop(1, '#059669');
+        }
+
+        const glow = c.createRadialGradient(0, 0, 2, 0, 0, outer * 1.55);
+        glow.addColorStop(0, glowColor);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = glow;
+        c.beginPath();
+        c.arc(0, 0, outer * 1.55, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = fillGrad;
+        c.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outer : inner;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      function drawHazard(c, x, y, radius, kind = 'muhammed', rot = 0) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(rot);
+
+        if (kind === 'muhammed') {
+          const glow = c.createRadialGradient(0, 0, radius * 0.2, 0, 0, radius * 1.5);
+          glow.addColorStop(0, 'rgba(244, 63, 94, 0.42)');
+          glow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+          c.fillStyle = glow;
+          c.beginPath();
+          c.arc(0, 0, radius * 1.5, 0, Math.PI * 2);
+          c.fill();
+
+          const grad = c.createRadialGradient(-radius * 0.3, -radius * 0.3, 2, 0, 0, radius);
+          grad.addColorStop(0, '#fda4af');
+          grad.addColorStop(0.5, '#e11d48');
+          grad.addColorStop(1, '#881337');
+          c.fillStyle = grad;
+          c.beginPath();
+          const pts = 9;
+          for (let i = 0; i < pts; i++) {
+            const a = (i / pts) * Math.PI * 2;
+            const r = radius * (i % 2 === 0 ? 1.0 : 0.82);
+            const px = Math.cos(a) * r;
+            const py = Math.sin(a) * r;
+            if (i === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fill();
+          c.strokeStyle = '#fecdd3';
+          c.lineWidth = 1.4;
+          c.stroke();
+        } else if (kind === 'yohan') {
+          const glow = c.createRadialGradient(0, 0, radius * 0.2, 0, 0, radius * 1.55);
+          glow.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+          glow.addColorStop(0.6, 'rgba(59, 130, 246, 0.25)');
+          glow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+          c.fillStyle = glow;
+          c.beginPath();
+          c.arc(0, 0, radius * 1.55, 0, Math.PI * 2);
+          c.fill();
+
+          const grad = c.createLinearGradient(-radius, -radius, radius, radius);
+          grad.addColorStop(0, '#38bdf8');
+          grad.addColorStop(0.55, '#2563eb');
+          grad.addColorStop(1, '#10b981');
+          c.fillStyle = grad;
+          c.beginPath();
+          c.arc(0, 0, radius, 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = '#34d399';
+          c.beginPath();
+          c.arc(-radius * 0.28, -radius * 0.15, radius * 0.34, 0, Math.PI * 2);
+          c.arc(radius * 0.25, radius * 0.26, radius * 0.26, 0, Math.PI * 2);
+          c.fill();
+
+          c.strokeStyle = '#a7f3d0';
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.arc(0, 0, radius, 0, Math.PI * 2);
+          c.stroke();
+        } else if (kind === 'purple_meteor') {
+          const glow = c.createRadialGradient(0, 0, 2, 0, 0, radius * 1.5);
+          glow.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
+          glow.addColorStop(1, 'rgba(168, 85, 247, 0)');
+          c.fillStyle = glow;
+          c.beginPath();
+          c.arc(0, 0, radius * 1.5, 0, Math.PI * 2);
+          c.fill();
+
+          const grad = c.createRadialGradient(-radius * 0.25, -radius * 0.25, 2, 0, 0, radius);
+          grad.addColorStop(0, '#e9d5ff');
+          grad.addColorStop(0.55, '#9333ea');
+          grad.addColorStop(1, '#4c1d95');
+          c.fillStyle = grad;
+          c.beginPath();
+          const pts = 8;
+          for (let i = 0; i < pts; i++) {
+            const a = (i / pts) * Math.PI * 2;
+            const r = radius * (i % 2 === 0 ? 1.02 : 0.78);
+            const px = Math.cos(a) * r;
+            const py = Math.sin(a) * r;
+            if (i === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fill();
+        } else if (kind === 'devil') {
+          // Astéroïde Diablotin Vert : rouge sombre, cornes courbées de diablotin et particules vertes foncées
+          const glow = c.createRadialGradient(0, 0, radius * 0.2, 0, 0, radius * 1.75);
+          glow.addColorStop(0, 'rgba(22, 101, 52, 0.55)');
+          glow.addColorStop(0.55, 'rgba(220, 38, 38, 0.38)');
+          glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          c.fillStyle = glow;
+          c.beginPath();
+          c.arc(0, 0, radius * 1.75, 0, Math.PI * 2);
+          c.fill();
+
+          // Cornes courbées
+          const hornGrad = c.createLinearGradient(0, -radius * 1.7, 0, -radius * 0.4);
+          hornGrad.addColorStop(0, '#fde047');
+          hornGrad.addColorStop(0.5, '#dc2626');
+          hornGrad.addColorStop(1, '#450a0a');
+          c.fillStyle = hornGrad;
+
+          c.beginPath();
+          c.moveTo(-radius * 0.35, -radius * 0.65);
+          c.quadraticCurveTo(-radius * 1.05, -radius * 1.55, -radius * 0.55, -radius * 1.75);
+          c.quadraticCurveTo(-radius * 0.25, -radius * 1.25, -radius * 0.08, -radius * 0.75);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.moveTo(radius * 0.35, -radius * 0.65);
+          c.quadraticCurveTo(radius * 1.05, -radius * 1.55, radius * 0.55, -radius * 1.75);
+          c.quadraticCurveTo(radius * 0.25, -radius * 1.25, radius * 0.08, -radius * 0.75);
+          c.closePath();
+          c.fill();
+
+          // Corps rouge sombre
+          const bodyGrad = c.createRadialGradient(-radius * 0.25, -radius * 0.25, 2, 0, 0, radius);
+          bodyGrad.addColorStop(0, '#f87171');
+          bodyGrad.addColorStop(0.55, '#b91c1c');
+          bodyGrad.addColorStop(1, '#450a0a');
+          c.fillStyle = bodyGrad;
+          c.beginPath();
+          c.arc(0, 0, radius, 0, Math.PI * 2);
+          c.fill();
+
+          // Yeux menaçants
+          c.fillStyle = '#14532d';
+          c.beginPath();
+          c.ellipse(-radius * 0.32, -radius * 0.05, radius * 0.22, radius * 0.13, 0.25, 0, Math.PI * 2);
+          c.ellipse(radius * 0.32, -radius * 0.05, radius * 0.22, radius * 0.13, -0.25, 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = '#4ade80';
+          c.beginPath();
+          c.arc(-radius * 0.32, -radius * 0.05, radius * 0.08, 0, Math.PI * 2);
+          c.arc(radius * 0.32, -radius * 0.05, radius * 0.08, 0, Math.PI * 2);
+          c.fill();
+
+          // Particules vertes foncées en orbite
+          c.fillStyle = '#14532d';
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + 0.3;
+            const px = Math.cos(a) * (radius * 1.24);
+            const py = Math.sin(a) * (radius * 1.24);
+            c.beginPath();
+            c.arc(px, py, 3, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+
+        c.restore();
+      }
+
+      function drawBigBangScene(c, w, h, progress) {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const maxR = Math.hypot(w, h) * 0.65;
+
+        if (progress < 0.88) {
+          const bangIntensity = Math.min(1, progress / 0.35);
+          const flashGrad = c.createRadialGradient(cx, cy, 6, cx, cy, maxR * (0.2 + bangIntensity * 0.8));
+          flashGrad.addColorStop(0, '#ffffff');
+          flashGrad.addColorStop(0.2, '#fde047');
+          flashGrad.addColorStop(0.5, '#c084fc');
+          flashGrad.addColorStop(0.8, '#3b82f6');
+          flashGrad.addColorStop(1, '#050816');
+          c.fillStyle = flashGrad;
+          c.fillRect(0, 0, w, h);
+
+          // Rayons d'énergie cosmique
+          c.save();
+          c.translate(cx, cy);
+          c.rotate(progress * 3.5);
+          const rays = 16;
+          for (let i = 0; i < rays; i++) {
+            const angle = (i / rays) * Math.PI * 2;
+            c.strokeStyle = i % 2 === 0 ? 'rgba(254, 240, 138, 0.35)' : 'rgba(192, 132, 252, 0.3)';
+            c.lineWidth = 3;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.lineTo(Math.cos(angle) * maxR, Math.sin(angle) * maxR);
+            c.stroke();
+          }
+          c.restore();
+
+          // Anneaux d'expansion
+          for (let rIdx = 0; rIdx < 3; rIdx++) {
+            const ringP = ((progress * 2.2) + rIdx * 0.33) % 1;
+            const ringR = 24 + ringP * Math.min(w, h) * 0.55;
+            c.strokeStyle = `rgba(255, 255, 255, ${(1 - ringP) * 0.65})`;
+            c.lineWidth = 3;
+            c.beginPath();
+            c.arc(cx, cy, ringR, 0, Math.PI * 2);
+            c.stroke();
+          }
+
+          // Formation de la Terre à partir de 32%
+          if (progress >= 0.32) {
+            const earthP = Math.min(1, (progress - 0.32) / 0.35);
+            const earthEase = 1 - Math.pow(1 - earthP, 3);
+            const earthR = Math.max(8, Math.min(w, h) * 0.16 * earthEase);
+
+            c.save();
+            c.translate(cx, cy);
+
+            const atmo = c.createRadialGradient(0, 0, earthR * 0.85, 0, 0, earthR * 1.35);
+            atmo.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+            atmo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            c.fillStyle = atmo;
+            c.beginPath();
+            c.arc(0, 0, earthR * 1.35, 0, Math.PI * 2);
+            c.fill();
+
+            const oceanGrad = c.createRadialGradient(-earthR * 0.3, -earthR * 0.3, earthR * 0.1, 0, 0, earthR);
+            oceanGrad.addColorStop(0, '#60a5fa');
+            oceanGrad.addColorStop(0.65, '#1d4ed8');
+            oceanGrad.addColorStop(1, '#0f172a');
+            c.fillStyle = oceanGrad;
+            c.beginPath();
+            c.arc(0, 0, earthR, 0, Math.PI * 2);
+            c.fill();
+
+            c.save();
+            c.beginPath();
+            c.arc(0, 0, earthR, 0, Math.PI * 2);
+            c.clip();
+            c.rotate(progress * 4.5);
+            c.fillStyle = '#22c55e';
+            c.beginPath();
+            c.ellipse(-earthR * 0.25, -earthR * 0.15, earthR * 0.42, earthR * 0.25, 0.3, 0, Math.PI * 2);
+            c.ellipse(earthR * 0.28, earthR * 0.22, earthR * 0.36, earthR * 0.22, -0.4, 0, Math.PI * 2);
+            c.fill();
+
+            c.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            c.beginPath();
+            c.ellipse(0, -earthR * 0.35, earthR * 0.5, earthR * 0.1, -0.2, 0, Math.PI * 2);
+            c.ellipse(-earthR * 0.1, earthR * 0.32, earthR * 0.45, earthR * 0.09, 0.15, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+
+            c.restore();
+          } else {
+            const coreP = progress / 0.32;
+            const px = (cutscenePayload.px ?? cx) + (cx - (cutscenePayload.px ?? cx)) * coreP;
+            const py = (cutscenePayload.py ?? cy) + (cy - (cutscenePayload.py ?? cy)) * coreP;
+            drawCore(c, px, py, 17, progress * 16, false);
+          }
+
+          // Passage soudain d'une main divine sur la Terre (70% -> 88%)
+          if (progress >= 0.70) {
+            const handP = Math.min(1, (progress - 0.70) / 0.18);
+            const handX = cx + (1 - handP) * (w * 0.45);
+            const handY = cy - (Math.min(w, h) * 0.16) * 0.45;
+
+            c.save();
+            c.translate(handX, handY);
+            const handGlow = c.createRadialGradient(0, 0, 8, 0, 0, 120);
+            handGlow.addColorStop(0, 'rgba(255, 251, 235, 0.95)');
+            handGlow.addColorStop(0.45, 'rgba(253, 224, 71, 0.5)');
+            handGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            c.fillStyle = handGlow;
+            c.beginPath();
+            c.arc(0, 0, 120, 0, Math.PI * 2);
+            c.fill();
+
+            c.fillStyle = '#fffbeb';
+            c.strokeStyle = '#fde68a';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.roundRect(-24, -14, 48, 34, 12);
+            c.fill();
+            c.stroke();
+
+            const fingerOffsets = [-18, -6, 6, 18];
+            fingerOffsets.forEach((fx, idx) => {
+              const fLen = idx === 1 || idx === 2 ? 24 : 19;
+              c.beginPath();
+              c.roundRect(fx - 4, -14 - fLen, 8, fLen + 4, 4);
+              c.fill();
+            });
+            c.restore();
+          }
+        }
+
+        // Noir complet (86% -> 100%)
+        if (progress >= 0.86) {
+          const fadeP = Math.min(1, (progress - 0.86) / 0.14);
+          c.fillStyle = `rgba(0, 0, 0, ${fadeP.toFixed(3)})`;
+          c.fillRect(0, 0, w, h);
+        }
+      }
+
+      function drawCutsceneOverlay(c, w, h) {
+        const progress = Math.min(1, cutsceneElapsed / cutsceneDuration);
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+
+        if (cutsceneType === CUTSCENE.BIG_BANG) {
+          drawBigBangScene(c, w, h, progress);
+          return;
+        }
+
+        c.save();
+        c.fillStyle = 'rgba(2, 6, 23, 0.42)';
+        c.fillRect(0, 0, w, h);
+
+        if (cutsceneType === CUTSCENE.INTRO) {
+          drawCore(c, player.x, player.y, 18, cutsceneElapsed * 6, false);
+        } else if (cutsceneType === CUTSCENE.PEACEFUL_500 || cutsceneType === CUTSCENE.RETURN_SPACE) {
+          drawCore(c, player.x, player.y, 18, cutsceneElapsed * 4.5, shieldTimer > 0);
+        } else if (cutsceneType === CUTSCENE.MUHAMMED) {
+          drawCore(c, cx - 35, cy, 17, cutsceneElapsed * 5, false);
+          if (!cutscenePayload.exploded) {
+            const hx = cx + 130 - progress * 240;
+            drawHazard(c, hx, cy - 12, 22, 'muhammed', cutsceneElapsed * 4);
+          }
+        } else if (cutsceneType === CUTSCENE.YOHAN) {
+          drawCore(c, cx, cy, 18, cutsceneElapsed * 7, false);
+          const travelX = -w * 0.45 + progress * w * 0.9;
+          const travelY = cy + Math.sin(progress * Math.PI * 2) * 35;
+          drawHazard(c, travelX, travelY, 22, 'yohan', cutsceneElapsed * 5);
+        } else if (cutsceneType === CUTSCENE.DEVIL) {
+          const scale = 1 + progress * 1.4;
+          c.save();
+          c.translate(cx, cy);
+          c.scale(scale, scale);
+          drawHazard(c, 0, 0, 26, 'devil', Math.sin(cutsceneElapsed * 4) * 0.25);
+          c.restore();
+        }
+        c.restore();
+      }
+
+      function drawEntities(c) {
+        for (const s of stars) {
+          drawStar(c, s.x, s.y, s.radius, s.kind, s.phase);
+        }
+        for (const h of hazards) {
+          drawHazard(c, h.x, h.y, h.radius, h.kind, h.rot);
+        }
+        if (gameState === STATE.PLAYING || gameState === STATE.PAUSED || gameState === STATE.GAMEOVER) {
+          drawCore(c, player.x, player.y, player.radius, player.pulsePhase, shieldTimer > 0);
+        }
+      }
+
+      function drawEffects(c) {
+        for (const p of particles) {
+          c.save();
+          c.globalAlpha = p.alpha;
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+
+        for (const ft of floatingTexts) {
+          c.save();
+          c.globalAlpha = ft.alpha;
+          c.font = '700 14px Inter, sans-serif';
+          c.textAlign = 'center';
+          c.fillStyle = ft.color;
+          c.fillText(ft.text, ft.x, ft.y);
+          c.restore();
+        }
+      }
+
+      function renderMainScene() {
+        if (!ctx) return;
+        ctx.save();
+        if (screenShake > 0) {
+          const sx = (Math.random() - 0.5) * screenShake;
+          const sy = (Math.random() - 0.5) * screenShake;
+          ctx.translate(sx, sy);
+        }
+
+        drawBackground(ctx, viewW, viewH);
+
+        if (gameState === STATE.CUTSCENE) {
+          drawCutsceneOverlay(ctx, viewW, viewH);
+        } else if (gameState === STATE.PLAYING || gameState === STATE.PAUSED || gameState === STATE.GAMEOVER) {
+          drawEntities(ctx);
+        }
+
+        drawEffects(ctx);
+        ctx.restore();
+      }
+
+      // Tutoriel 1 à 1
+      function renderTutorialDots() {
+        if (!ui.tutorialDots) return;
+        ui.tutorialDots.innerHTML = '';
+        TUTORIAL_STEPS.forEach((_, idx) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.setAttribute('aria-label', `Élément ${idx + 1}`);
+          dot.className = 'h-2.5 rounded-full transition-all cursor-pointer ' + (
+            idx === tutorialIndex
+              ? 'w-7 bg-sky-400'
+              : 'w-2.5 bg-slate-600 hover:bg-slate-500'
+          );
+          dot.addEventListener('click', () => {
+            tutorialIndex = idx;
+            updateTutorialStep();
+          });
+          ui.tutorialDots.appendChild(dot);
+        });
+      }
+
+      function updateTutorialStep() {
+        const step = TUTORIAL_STEPS[tutorialIndex];
+        if (!step) return;
+        if (ui.tutorialStepBadge) ui.tutorialStepBadge.textContent = step.badge;
+        if (ui.tutorialVerdictBadge) {
+          ui.tutorialVerdictBadge.textContent = step.verdict;
+          ui.tutorialVerdictBadge.className = `inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tracking-wider uppercase ${step.verdictClass}`;
+        }
+        if (ui.tutorialTitle) ui.tutorialTitle.textContent = step.title;
+        if (ui.tutorialDesc) ui.tutorialDesc.textContent = step.desc;
+        if (ui.btnTutorialPrev) ui.btnTutorialPrev.disabled = tutorialIndex === 0;
+        if (ui.btnTutorialNext) {
+          ui.btnTutorialNext.textContent = tutorialIndex === TUTORIAL_STEPS.length - 1 ? 'Terminer' : 'Suivant →';
+        }
+        renderTutorialDots();
+      }
+
+      function drawTutorialPreview(nowSec) {
+        if (!tutorialCtx || !ui.tutorialCanvas) return;
+        const rect = ui.tutorialCanvas.getBoundingClientRect();
+        const w = Math.max(240, rect.width || 360);
+        const h = Math.max(140, rect.height || 176);
+
+        tutorialCtx.clearRect(0, 0, w, h);
+        const bg = tutorialCtx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#090e24');
+        bg.addColorStop(1, '#040712');
+        tutorialCtx.fillStyle = bg;
+        tutorialCtx.fillRect(0, 0, w, h);
+
+        const step = TUTORIAL_STEPS[tutorialIndex];
+        const cx = w * 0.5;
+        const cy = h * 0.52;
+        const bob = Math.sin(nowSec * 3.2) * 6;
+
+        if (!step) return;
+        if (step.key === 'core') {
+          drawCore(tutorialCtx, cx, cy + bob, 22, nowSec * 5, false);
+        } else if (step.key === 'star') {
+          drawStar(tutorialCtx, cx, cy + bob, 20, 'normal', nowSec * 5);
+        } else if (step.key === 'gold_star') {
+          drawStar(tutorialCtx, cx, cy + bob, 22, 'gold', nowSec * 5);
+        } else if (step.key === 'shield') {
+          drawStar(tutorialCtx, cx, cy + bob, 22, 'shield', nowSec * 5);
+        } else if (step.key === 'muhammed') {
+          drawHazard(tutorialCtx, cx, cy + bob, 24, 'muhammed', nowSec * 1.4);
+        } else if (step.key === 'yohan') {
+          drawHazard(tutorialCtx, cx, cy + bob, 25, 'yohan', nowSec * 1.6);
+        } else if (step.key === 'purple_meteor') {
+          drawHazard(tutorialCtx, cx, cy + bob, 24, 'purple_meteor', nowSec * 1.5);
+        } else if (step.key === 'devil') {
+          drawHazard(tutorialCtx, cx, cy + bob, 26, 'devil', Math.sin(nowSec * 2.5) * 0.25);
+        }
+      }
+
+      function tutorialLoop(nowMs) {
+        if (!ui.tutorialOverlay || ui.tutorialOverlay.classList.contains('hidden')) {
+          tutorialAnimId = null;
+          return;
+        }
+        drawTutorialPreview(nowMs * 0.001);
+        tutorialAnimId = requestAnimationFrame(tutorialLoop);
+      }
+
+      function openTutorial() {
+        tutorialIndex = 0;
+        if (ui.tutorialOverlay) {
+          ui.tutorialOverlay.classList.remove('hidden');
+          resizeTutorialCanvas();
+          updateTutorialStep();
+          if (!tutorialAnimId) {
+            tutorialAnimId = requestAnimationFrame(tutorialLoop);
+          }
+        }
+      }
+
+      function closeTutorial() {
+        if (ui.tutorialOverlay) {
+          ui.tutorialOverlay.classList.add('hidden');
+        }
+        if (tutorialAnimId) {
+          cancelAnimationFrame(tutorialAnimId);
+          tutorialAnimId = null;
+        }
+      }
+
+      // Événements utilisateur et gestes secrets
+      function bindEvents() {
+        window.addEventListener('resize', resizeCanvas);
+
+        if (ui.btnStart) ui.btnStart.addEventListener('click', startGame);
+        if (ui.btnTutorial) ui.btnTutorial.addEventListener('click', openTutorial);
+        if (ui.btnTutorialClose) ui.btnTutorialClose.addEventListener('click', closeTutorial);
+        if (ui.btnTutorialPrev) {
+          ui.btnTutorialPrev.addEventListener('click', () => {
+            if (tutorialIndex > 0) {
+              tutorialIndex -= 1;
+              updateTutorialStep();
+            }
+          });
+        }
+        if (ui.btnTutorialNext) {
+          ui.btnTutorialNext.addEventListener('click', () => {
+            if (tutorialIndex < TUTORIAL_STEPS.length - 1) {
+              tutorialIndex += 1;
+              updateTutorialStep();
+            } else {
+              closeTutorial();
+            }
+          });
+        }
+
+        if (ui.btnPause) ui.btnPause.addEventListener('click', togglePause);
+        if (ui.btnResume) ui.btnResume.addEventListener('click', () => setGameState(STATE.PLAYING));
+        if (ui.btnRestartPause) ui.btnRestartPause.addEventListener('click', startGame);
+        if (ui.btnMenuPause) {
+          ui.btnMenuPause.addEventListener('click', () => {
+            setStatusBanner('');
+            setGameState(STATE.MENU);
+          });
+        }
+        if (ui.btnRetry) ui.btnRetry.addEventListener('click', startGame);
+        if (ui.btnMenuOver) {
+          ui.btnMenuOver.addEventListener('click', () => {
+            setStatusBanner('');
+            setGameState(STATE.MENU);
+          });
+        }
+        if (ui.btnMute) ui.btnMute.addEventListener('click', sound.toggleMute);
+
+        // Geste tactile secret 2 : 3 tapotements rapides sur le badge Record
+        if (ui.bestPill) {
+          ui.bestPill.addEventListener('click', () => {
+            const now = performance.now();
+            bestPillTapTimes = bestPillTapTimes.filter((t) => now - t < 1100);
+            bestPillTapTimes.push(now);
+            if (bestPillTapTimes.length >= 3) {
+              bestPillTapTimes = [];
+              triggerBigBangEnding();
+            }
+          });
+        }
+
+        // Pilotage pointeur / souris / tactile sur canvas
+        if (canvas) {
+          canvas.addEventListener('pointerdown', (e) => {
+            if (gameState !== STATE.PLAYING) return;
+            pointer.active = true;
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+          });
+
+          canvas.addEventListener('pointermove', (e) => {
+            if (!pointer.active || gameState !== STATE.PLAYING) return;
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+          });
+
+          canvas.addEventListener('pointerup', () => {
+            pointer.active = false;
+          });
+
+          canvas.addEventListener('pointercancel', () => {
+            pointer.active = false;
+          });
+        }
+
+        // Geste tactile secret 1 : 3 tapotements rapides à deux doigts
+        window.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 2) {
+            const now = performance.now();
+            twoFingerTapTimes = twoFingerTapTimes.filter((t) => now - t < 1200);
+            twoFingerTapTimes.push(now);
+            if (twoFingerTapTimes.length >= 3) {
+              twoFingerTapTimes = [];
+              triggerBigBangEnding();
+            }
+          }
+        }, { passive: true });
+
+        // Clavier : déplacements + code triche "bigbang"
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'z' || e.key === 'Z') keys.up = true;
+          if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'q' || e.key === 'Q') keys.left = true;
+          if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+          if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+            if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
+              togglePause();
+            }
+          }
+
+          if (typeof e.key === 'string' && e.key.length === 1) {
+            cheatBuffer = (cheatBuffer + e.key.toLowerCase()).slice(-10);
+            if (cheatBuffer.endsWith('bigbang')) {
+              cheatBuffer = '';
+              triggerBigBangEnding();
+            }
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'z' || e.key === 'Z') keys.up = false;
+          if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'q' || e.key === 'Q') keys.left = false;
+          if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+        });
+      }
+
+      let lastFrameTime = performance.now();
+
+      function gameLoop(nowMs) {
+        const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
+        lastFrameTime = nowMs;
+
+        try {
+          updateEffects(dt);
+          if (gameState === STATE.PLAYING) {
+            updatePlaying(dt);
+          } else if (gameState === STATE.CUTSCENE) {
+            updateCutscene(dt);
+          }
+          renderMainScene();
+        } catch (err) {
+          console.error('Erreur dans la boucle du jeu :', err);
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        loadBestScore();
+        bindEvents();
+        setGameState(STATE.MENU);
+        lastFrameTime = performance.now();
+        requestAnimationFrame(gameLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
