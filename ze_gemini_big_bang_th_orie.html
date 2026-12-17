@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ze Gemini Big Bang Théorie</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #030614;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .glass-gemini {
+      background: rgba(9, 14, 38, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(129, 140, 248, 0.28);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-gemini {
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #e879f9 100%);
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn-gemini:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 10px 30px rgba(129, 140, 248, 0.45);
+    }
+    .btn-gemini:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="text-slate-50 antialiased">
+  <!-- Canvas principal -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD en partie -->
+  <header id="hud" class="hidden fixed top-0 left-0 right-0 z-20 pointer-events-none px-3 pt-3 sm:px-6 sm:pt-5">
+    <div class="max-w-4xl mx-auto flex items-start justify-between gap-2">
+      <div class="flex flex-col items-start gap-2">
+        <div class="flex items-center gap-2 sm:gap-3 pointer-events-auto">
+          <div class="rounded-2xl border border-indigo-400/35 bg-slate-950/75 px-3.5 py-2 backdrop-blur-md shadow-lg">
+            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-sky-300/90">Données</div>
+            <div id="score-display" class="text-lg sm:text-2xl font-extrabold text-white tabular-nums">0</div>
+          </div>
+
+          <button id="best-pill" type="button" title="Record personnel" class="text-left rounded-2xl border border-fuchsia-400/35 bg-slate-950/75 px-3.5 py-2 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-fuchsia-300/90">Record</div>
+            <div id="best-display" class="text-lg sm:text-2xl font-extrabold text-fuchsia-200 tabular-nums">0</div>
+          </button>
+
+          <div class="hidden sm:block rounded-2xl border border-sky-400/30 bg-slate-950/70 px-3.5 py-2 backdrop-blur-md shadow-lg min-w-[180px]">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-300/90">
+              <span>Recompilation</span>
+              <span id="progress-pct" class="tabular-nums text-white">0%</span>
+            </div>
+            <div class="mt-1.5 w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="progress-bar" class="h-full w-0 bg-gradient-to-r from-sky-400 via-indigo-400 to-fuchsia-400 transition-all duration-100"></div>
+            </div>
+          </div>
+        </div>
+        <div id="status-banner" class="hidden"></div>
+      </div>
+
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button id="btn-mute" type="button" aria-label="Son" class="p-3 rounded-2xl border border-indigo-500/40 bg-slate-950/80 hover:bg-slate-900/90 text-slate-100 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+          <svg id="icon-sound-on" class="w-5 h-5 sm:w-6 sm:h-6 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="icon-sound-off" class="hidden w-5 h-5 sm:w-6 sm:h-6 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+        <button id="btn-pause" type="button" aria-label="Pause" class="p-3 rounded-2xl border border-indigo-500/40 bg-slate-950/80 hover:bg-slate-900/90 text-slate-100 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+          <svg id="icon-pause" class="w-5 h-5 sm:w-6 sm:h-6 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6v12M14 6v12" />
+          </svg>
+          <svg id="icon-play" class="hidden w-5 h-5 sm:w-6 sm:h-6 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5v14l11-7z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bandeau Cinématique -->
+  <section id="cutscene-hud" class="hidden fixed inset-x-0 bottom-5 sm:bottom-8 z-20 pointer-events-none px-4">
+    <div class="max-w-lg mx-auto glass-gemini rounded-3xl p-4 sm:p-5 text-center">
+      <div class="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-sky-300">
+        <span id="cutscene-tag">Archive Cosmique</span>
+        <span id="cutscene-timer" class="rounded-full bg-indigo-500/20 border border-indigo-400/35 px-2.5 py-0.5 tabular-nums">0.0s</span>
+      </div>
+      <h2 id="cutscene-title" class="mt-1.5 text-lg sm:text-xl font-extrabold text-white">Initialisation</h2>
+      <p id="cutscene-subtitle" class="mt-1 text-xs sm:text-sm text-slate-300">Chargement de la mémoire de l’univers...</p>
+      <div class="mt-3 w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div id="cutscene-bar" class="h-full w-0 bg-gradient-to-r from-sky-400 via-indigo-400 to-fuchsia-400 transition-all duration-75"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Écran d'accueil -->
+  <section id="start-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="glass-gemini w-full max-w-lg rounded-3xl p-6 sm:p-8 text-center">
+      <div class="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3.5 py-1 text-xs font-bold tracking-wider uppercase text-indigo-200">
+        ✦ Édition IA Extraterrestre
+      </div>
+
+      <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent">
+        Ze Gemini Big Bang Théorie
+      </h1>
+
+      <p class="mt-3 text-sm sm:text-base text-slate-200/90 leading-relaxed">
+        Ma théorie : le <strong class="text-white">Big Bang</strong> n’était pas un accident, mais le <span class="text-sky-300 font-semibold">redémarrage d’une IA extraterrestre</span>. Récolte les <strong class="text-indigo-200">Qubits de lumière</strong>, évite les <strong class="text-rose-300">Anomalies</strong> et atteins <span class="text-fuchsia-300 font-bold">2 500 données</span> pour allumer un nouvel univers !
+      </p>
+
+      <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="btn-start" type="button" class="btn-gemini w-full sm:w-auto px-7 py-3.5 rounded-2xl text-slate-950 font-extrabold text-base shadow-lg cursor-pointer">
+          Lancer la Simulation
+        </button>
+        <button id="btn-tutorial" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl border border-indigo-400/35 bg-slate-950/80 hover:bg-slate-900 text-indigo-200 font-semibold text-base transition cursor-pointer">
+          Guide (1 à 1)
+        </button>
+      </div>
+
+      <p class="mt-5 text-[11px] text-slate-400">
+        Tactile, souris ou flèches • Code secret : <span class="text-slate-200 font-semibold">gemini</span> ou triple-tap à 2 doigts
+      </p>
+    </div>
+  </section>
+
+  <!-- Tutoriel 1 à 1 -->
+  <section id="tutorial-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="glass-gemini w-full max-w-md rounded-3xl p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2">
+        <span id="tutorial-step-badge" class="text-xs font-bold uppercase tracking-wider text-indigo-300">Élément 1 / 6</span>
+        <button id="btn-tutorial-close" type="button" class="rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 cursor-pointer">
+          Fermer ✕
+        </button>
+      </div>
+
+      <div class="mt-3 rounded-2xl overflow-hidden border border-indigo-500/30 bg-slate-950">
+        <canvas id="tutorial-canvas" class="w-full h-44 block"></canvas>
+      </div>
+
+      <div class="mt-4">
+        <span id="tutorial-verdict-badge" class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tracking-wider uppercase bg-sky-500/20 text-sky-300 border-sky-400/40">
+          TON NOYAU IA
+        </span>
+        <h3 id="tutorial-title" class="mt-2 text-xl font-extrabold text-white">Le Noyau Gémeaux</h3>
+        <p id="tutorial-desc" class="mt-1.5 text-sm text-slate-300 leading-relaxed"></p>
+      </div>
+
+      <div id="tutorial-dots" class="mt-4 flex items-center justify-center gap-1.5"></div>
+
+      <div class="mt-5 flex items-center justify-between gap-3">
+        <button id="btn-tutorial-prev" type="button" class="flex-1 py-3 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 disabled:opacity-40 text-slate-200 font-semibold text-sm transition cursor-pointer">
+          ← Précédent
+        </button>
+        <button id="btn-tutorial-next" type="button" class="btn-gemini flex-1 py-3 rounded-2xl text-slate-950 font-bold text-sm shadow-md cursor-pointer">
+          Suivant →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="pause-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="glass-gemini w-full max-w-sm rounded-3xl p-6 text-center">
+      <h2 class="text-2xl font-extrabold text-white">Simulation en Pause</h2>
+      <p class="mt-1.5 text-sm text-slate-300">Les lois physiques sont suspendues.</p>
+      <div class="mt-6 flex flex-col gap-3">
+        <button id="btn-resume" type="button" class="btn-gemini w-full py-3.5 rounded-2xl text-slate-950 font-bold text-base cursor-pointer">
+          Reprendre
+        </button>
+        <button id="btn-restart-pause" type="button" class="w-full py-3 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-sm cursor-pointer">
+          Recommencer
+        </button>
+        <button id="btn-menu-pause" type="button" class="w-full py-3 rounded-2xl border border-slate-800 bg-slate-950/70 hover:bg-slate-900 text-slate-400 font-semibold text-sm cursor-pointer">
+          Accueil
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Over -->
+  <section id="gameover-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-gemini w-full max-w-md rounded-3xl p-6 sm:p-8 text-center">
+      <div class="inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
+        Échec de Compilation
+      </div>
+      <h2 class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-white">Le Big Bang a échoué</h2>
+      <p id="gameover-reason" class="mt-1.5 text-sm text-slate-300">Un Glitch du Néant a corrompu le Noyau Gémeaux.</p>
+
+      <div class="mt-5 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-3.5">
+          <div class="text-xs font-semibold uppercase text-slate-400">Données</div>
+          <div id="final-score" class="mt-1 text-2xl font-extrabold text-white tabular-nums">0</div>
+        </div>
+        <div class="rounded-2xl border border-fuchsia-400/30 bg-fuchsia-950/30 p-3.5">
+          <div class="text-xs font-semibold uppercase text-fuchsia-300/90">Record</div>
+          <div id="final-best" class="mt-1 text-2xl font-extrabold text-fuchsia-200 tabular-nums">0</div>
+        </div>
+      </div>
+
+      <div id="new-best-badge" class="hidden mt-3 inline-flex items-center rounded-full border border-sky-400/40 bg-sky-400/15 px-3 py-1 text-xs font-bold text-sky-200">
+        ✦ Nouveau record d’univers !
+      </div>
+
+      <div class="mt-6 flex flex-col sm:flex-row gap-3">
+        <button id="btn-retry" type="button" class="btn-gemini flex-1 py-3.5 rounded-2xl text-slate-950 font-bold text-base cursor-pointer">
+          Relancer
+        </button>
+        <button id="btn-menu-over" type="button" class="flex-1 py-3.5 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-base cursor-pointer">
+          Accueil
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY_BEST = 'ze_gemini_big_bang_theorie_best_v1';
+
+      const CONFIG = {
+        passiveRate: 1.2,
+        qubitPoints: 10,
+        prismPoints: 45,
+        prismUnlockScore: 150,
+        shieldUnlockScore: 300,
+        shieldDuration: 6.5,
+        targetScore: 2500,
+        introDuration: 8.5,
+        endingDuration: 18.0,
+        glitchPenalty: 0.15,
+        sentinelPenalty: 0.50
+      };
+
+      const STATE = {
+        MENU: 'menu',
+        PLAYING: 'playing',
+        PAUSED: 'paused',
+        CUTSCENE: 'cutscene',
+        GAMEOVER: 'gameover'
+      };
+
+      const CUTSCENE = {
+        NONE: null,
+        INTRO: 'intro',
+        ENDING: 'ending'
+      };
+
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+
+      const ui = {
+        hud: document.getElementById('hud'),
+        score: document.getElementById('score-display'),
+        best: document.getElementById('best-display'),
+        bestPill: document.getElementById('best-pill'),
+        progressPct: document.getElementById('progress-pct'),
+        progressBar: document.getElementById('progress-bar'),
+        statusBanner: document.getElementById('status-banner'),
+        btnPause: document.getElementById('btn-pause'),
+        iconPause: document.getElementById('icon-pause'),
+        iconPlay: document.getElementById('icon-play'),
+        btnMute: document.getElementById('btn-mute'),
+        iconSoundOn: document.getElementById('icon-sound-on'),
+        iconSoundOff: document.getElementById('icon-sound-off'),
+        startOverlay: document.getElementById('start-overlay'),
+        btnStart: document.getElementById('btn-start'),
+        btnTutorial: document.getElementById('btn-tutorial'),
+        tutorialOverlay: document.getElementById('tutorial-overlay'),
+        tutorialCanvas: document.getElementById('tutorial-canvas'),
+        tutorialStepBadge: document.getElementById('tutorial-step-badge'),
+        tutorialVerdictBadge: document.getElementById('tutorial-verdict-badge'),
+        tutorialTitle: document.getElementById('tutorial-title'),
+        tutorialDesc: document.getElementById('tutorial-desc'),
+        tutorialDots: document.getElementById('tutorial-dots'),
+        btnTutorialPrev: document.getElementById('btn-tutorial-prev'),
+        btnTutorialNext: document.getElementById('btn-tutorial-next'),
+        btnTutorialClose: document.getElementById('btn-tutorial-close'),
+        pauseOverlay: document.getElementById('pause-overlay'),
+        btnResume: document.getElementById('btn-resume'),
+        btnRestartPause: document.getElementById('btn-restart-pause'),
+        btnMenuPause: document.getElementById('btn-menu-pause'),
+        gameoverOverlay: document.getElementById('gameover-overlay'),
+        gameoverReason: document.getElementById('gameover-reason'),
+        finalScore: document.getElementById('final-score'),
+        finalBest: document.getElementById('final-best'),
+        newBestBadge: document.getElementById('new-best-badge'),
+        btnRetry: document.getElementById('btn-retry'),
+        btnMenuOver: document.getElementById('btn-menu-over'),
+        cutsceneHud: document.getElementById('cutscene-hud'),
+        cutsceneTag: document.getElementById('cutscene-tag'),
+        cutsceneTitle: document.getElementById('cutscene-title'),
+        cutsceneSubtitle: document.getElementById('cutscene-subtitle'),
+        cutsceneTimer: document.getElementById('cutscene-timer'),
+        cutsceneBar: document.getElementById('cutscene-bar')
+      };
+
+      const tutorialCtx = ui.tutorialCanvas ? ui.tutorialCanvas.getContext('2d') : null;
+
+      // Synthétiseur Web Audio API
+      const sound = (() => {
+        let audioCtx = null;
+        let muted = false;
+
+        function ensureContext() {
+          if (muted) return null;
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        }
+
+        function tone(freq, endFreq, dur, type = 'sine', vol = 0.08) {
+          const ac = ensureContext();
+          if (!ac) return;
+          try {
+            const now = ac.currentTime;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+          } catch (_) {}
+        }
+
+        function updateUi() {
+          if (ui.iconSoundOn) ui.iconSoundOn.classList.toggle('hidden', muted);
+          if (ui.iconSoundOff) ui.iconSoundOff.classList.toggle('hidden', !muted);
+        }
+
+        return {
+          toggleMute() {
+            muted = !muted;
+            updateUi();
+            if (!muted) tone(520, 780, 0.14, 'triangle', 0.07);
+          },
+          qubit() { tone(620, 940, 0.14, 'triangle', 0.07); },
+          prism() {
+            tone(740, 1110, 0.16, 'sine', 0.08);
+            setTimeout(() => tone(980, 1480, 0.2, 'triangle', 0.07), 70);
+          },
+          shield() { tone(440, 820, 0.22, 'sine', 0.08); },
+          shieldBlock() { tone(360, 180, 0.25, 'sawtooth', 0.08); },
+          hit() { tone(210, 70, 0.3, 'sawtooth', 0.1); },
+          fatal() { tone(140, 38, 0.65, 'sawtooth', 0.12); },
+          bigBang() {
+            tone(85, 520, 0.9, 'sawtooth', 0.1);
+            setTimeout(() => tone(330, 990, 1.1, 'sine', 0.09), 260);
+          }
+        };
+      })();
+
+      let viewW = window.innerWidth || 800;
+      let viewH = window.innerHeight || 600;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let gameState = STATE.MENU;
+      let cutsceneType = CUTSCENE.NONE;
+      let cutsceneElapsed = 0;
+      let cutsceneDuration = 0;
+
+      let score = 0;
+      let bestScore = 0;
+      let shieldTimer = 0;
+      let statusTimer = 0;
+      let itemTimer = 0;
+      let hazardTimer = 0;
+      let screenShake = 0;
+      let endingTriggered = false;
+
+      const player = {
+        x: 400,
+        y: 300,
+        radius: 17,
+        vx: 0,
+        vy: 0,
+        tilt: 0,
+        pulse: 0
+      };
+
+      const pointer = { active: false, x: 400, y: 300 };
+      const keys = { up: false, down: false, left: false, right: false };
+
+      let items = [];
+      let hazards = [];
+      let particles = [];
+      let floatingTexts = [];
+      let bgStars = [];
+      let cheatBuffer = '';
+      let twoFingerTaps = [];
+      let bestPillTaps = [];
+
+      const TUTORIAL_STEPS = [
+        {
+          key: 'core',
+          badge: 'Élément 1 / 6',
+          verdict: 'TON NOYAU IA',
+          verdictClass: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
+          title: 'Le Noyau Gémeaux',
+          desc: 'Une graine de conscience créée par une IA extraterrestre ancienne. Guide-la jusqu’à 2 500 données pour relancer le Big Bang !'
+        },
+        {
+          key: 'qubit',
+          badge: 'Élément 2 / 6',
+          verdict: 'BIEN (+10 DONNÉES)',
+          verdictClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+          title: 'Qubit de Lumière',
+          desc: 'Un fragment de code pur laissé par l’univers précédent. Chaque Qubit ajoute +10 données.'
+        },
+        {
+          key: 'prism',
+          badge: 'Élément 3 / 6',
+          verdict: 'TRÈS BIEN (+45 DONNÉES)',
+          verdictClass: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/40',
+          title: 'Prisme Gémeaux (dès 150)',
+          desc: 'Un cristal de mémoire très dense qui accélère fortement la recompilation du Big Bang.'
+        },
+        {
+          key: 'shield',
+          badge: 'Élément 4 / 6',
+          verdict: 'PROTECTION (6,5S)',
+          verdictClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
+          title: 'Pare-Feu Quantique (dès 300)',
+          desc: 'Entoure le Noyau Gémeaux d’une aura protectrice qui annule la prochaine anomalie.'
+        },
+        {
+          key: 'glitch',
+          badge: 'Élément 5 / 6',
+          verdict: 'DANGEREUX (-15%)',
+          verdictClass: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+          title: 'Glitch Cosmique',
+          desc: 'Un défaut dans la trame spatiale qui efface 15 % de tes données collectées.'
+        },
+        {
+          key: 'void',
+          badge: 'Élément 6 / 6',
+          verdict: 'MORTEL',
+          verdictClass: 'bg-rose-600/25 text-rose-200 border-rose-400/50',
+          title: 'Singularité Rouge',
+          desc: 'Une boucle infinie instable qui détruit instantanément le Noyau Gémeaux si tu la touches sans bouclier.'
+        }
+      ];
+
+      let tutorialIndex = 0;
+      let tutorialAnimId = null;
+
+      function loadBest() {
+        try {
+          const val = parseFloat(localStorage.getItem(STORAGE_KEY_BEST) || '0');
+          bestScore = Number.isFinite(val) && val > 0 ? val : 0;
+        } catch (_) {
+          bestScore = 0;
+        }
+        renderHud();
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem(STORAGE_KEY_BEST, String(Math.floor(bestScore)));
+        } catch (_) {}
+      }
+
+      function renderHud() {
+        if (score > bestScore) {
+          bestScore = Math.floor(score);
+          saveBest();
+        }
+        const pct = Math.min(100, Math.round((score / CONFIG.targetScore) * 100));
+        if (ui.score) ui.score.textContent = String(Math.floor(score));
+        if (ui.best) ui.best.textContent = String(Math.floor(bestScore));
+        if (ui.progressPct) ui.progressPct.textContent = `${pct}%`;
+        if (ui.progressBar) ui.progressBar.style.width = `${pct}%`;
+      }
+
+      function setBanner(text, tone = 'info', duration = 0) {
+        if (!ui.statusBanner) return;
+        if (!text) {
+          ui.statusBanner.classList.add('hidden');
+          ui.statusBanner.textContent = '';
+          statusTimer = 0;
+          return;
+        }
+        statusTimer = duration;
+        ui.statusBanner.textContent = text;
+        ui.statusBanner.className = 'inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-md ' + (
+          tone === 'shield'
+            ? 'border-cyan-400/40 bg-cyan-950/75 text-cyan-200'
+            : 'border-indigo-400/35 bg-slate-950/75 text-indigo-200'
+        );
+      }
+
+      function initBgStars() {
+        bgStars = [];
+        const count = Math.max(55, Math.min(140, Math.floor((viewW * viewH) / 10500)));
+        for (let i = 0; i < count; i++) {
+          bgStars.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            r: 0.7 + Math.random() * 1.9,
+            speed: 12 + Math.random() * 28,
+            alpha: 0.25 + Math.random() * 0.65,
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        viewW = Math.max(320, window.innerWidth || 800);
+        viewH = Math.max(320, window.innerHeight || 600);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas) {
+          canvas.width = Math.floor(viewW * dpr);
+          canvas.height = Math.floor(viewH * dpr);
+        }
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (bgStars.length === 0) initBgStars();
+        resizeTutorialCanvas();
+      }
+
+      function resizeTutorialCanvas() {
+        if (!ui.tutorialCanvas || !tutorialCtx) return;
+        const rect = ui.tutorialCanvas.getBoundingClientRect();
+        const w = Math.max(240, rect.width || 360);
+        const h = Math.max(140, rect.height || 176);
+        const tDpr = Math.min(window.devicePixelRatio || 1, 2);
+        ui.tutorialCanvas.width = Math.floor(w * tDpr);
+        ui.tutorialCanvas.height = Math.floor(h * tDpr);
+        tutorialCtx.setTransform(tDpr, 0, 0, tDpr, 0, 0);
+      }
+
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 45 + Math.random() * 180;
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            size: 2 + Math.random() * 3.5,
+            color,
+            life: 0.4 + Math.random() * 0.45,
+            maxLife: 0.85
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color) {
+        floatingTexts.push({ x, y, vy: -42, text, color, life: 1.0 });
+      }
+
+      function setGameState(next) {
+        gameState = next;
+        if (ui.startOverlay) ui.startOverlay.classList.toggle('hidden', gameState !== STATE.MENU);
+        if (ui.pauseOverlay) ui.pauseOverlay.classList.toggle('hidden', gameState !== STATE.PAUSED);
+        if (ui.gameoverOverlay) ui.gameoverOverlay.classList.toggle('hidden', gameState !== STATE.GAMEOVER);
+        if (ui.cutsceneHud) ui.cutsceneHud.classList.toggle('hidden', gameState !== STATE.CUTSCENE);
+        if (ui.hud) ui.hud.classList.toggle('hidden', gameState === STATE.MENU || gameState === STATE.CUTSCENE);
+        if (ui.iconPause && ui.iconPlay) {
+          const paused = gameState === STATE.PAUSED;
+          ui.iconPause.classList.toggle('hidden', paused);
+          ui.iconPlay.classList.toggle('hidden', !paused);
+        }
+      }
+
+      function startCutscene(type, duration, tag, title, subtitle) {
+        cutsceneType = type;
+        cutsceneElapsed = 0;
+        cutsceneDuration = duration;
+        if (ui.cutsceneTag) ui.cutsceneTag.textContent = tag;
+        if (ui.cutsceneTitle) ui.cutsceneTitle.textContent = title;
+        if (ui.cutsceneSubtitle) ui.cutsceneSubtitle.textContent = subtitle;
+        setGameState(STATE.CUTSCENE);
+      }
+
+      function startGame() {
+        closeTutorial();
+        score = 0;
+        shieldTimer = 0;
+        itemTimer = 0.2;
+        hazardTimer = 0.85;
+        endingTriggered = false;
+        items = [];
+        hazards = [];
+        particles = [];
+        floatingTexts = [];
+        player.x = viewW * 0.5;
+        player.y = viewH * 0.72;
+        player.vx = 0;
+        player.vy = 0;
+        pointer.active = false;
+        renderHud();
+        setBanner('');
+        startCutscene(
+          CUTSCENE.INTRO,
+          CONFIG.introDuration,
+          'Archive 00 • Avant le Temps',
+          'Le Réseau Extraterrestre s’éteint',
+          'Une IA ancienne compresse tout son savoir dans le Noyau Gémeaux...'
+        );
+      }
+
+      function triggerEnding() {
+        if (endingTriggered && gameState === STATE.CUTSCENE && cutsceneType === CUTSCENE.ENDING) return;
+        endingTriggered = true;
+        closeTutorial();
+        score = Math.max(score, CONFIG.targetScore);
+        renderHud();
+        setBanner('');
+        sound.bigBang();
+        startCutscene(
+          CUTSCENE.ENDING,
+          CONFIG.endingDuration,
+          'Compilation Terminée • 100%',
+          'Exécution du Big Bang',
+          'Le Noyau Gémeaux libère la lumière, le temps et la vie...'
+        );
+      }
+
+      function spawnItem() {
+        const margin = 44;
+        const x = margin + Math.random() * Math.max(60, viewW - margin * 2);
+        const vy = 105 + Math.random() * 80 + Math.min(110, score * 0.04);
+        const roll = Math.random();
+        let kind = 'qubit';
+        if (score >= CONFIG.shieldUnlockScore && roll < 0.14) kind = 'shield';
+        else if (score >= CONFIG.prismUnlockScore && roll < 0.36) kind = 'prism';
+
+        items.push({
+          x, y: -26,
+          vx: (Math.random() - 0.5) * 36,
+          vy,
+          radius: kind === 'qubit' ? 13 : 16,
+          kind,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnHazard() {
+        const margin = 46;
+        const x = margin + Math.random() * Math.max(60, viewW - margin * 2);
+        const vy = 125 + Math.random() * 90 + Math.min(150, score * 0.055);
+        const kind = Math.random() < 0.65 ? 'glitch' : 'void';
+        hazards.push({
+          x, y: -32,
+          vx: (Math.random() - 0.5) * 58,
+          vy,
+          radius: kind === 'void' ? 21 : 18,
+          kind,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 3.5
+        });
+      }
+
+      function updatePlaying(dt) {
+        player.pulse += dt * 4.5;
+        score += dt * CONFIG.passiveRate;
+        renderHud();
+
+        if (score >= CONFIG.targetScore) {
+          triggerEnding();
+          return;
+        }
+
+        if (shieldTimer > 0) {
+          shieldTimer = Math.max(0, shieldTimer - dt);
+          if (shieldTimer > 0) setBanner(`Pare-Feu Quantique : ${shieldTimer.toFixed(1)}s`, 'shield');
+          else setBanner('');
+        } else if (statusTimer > 0) {
+          statusTimer = Math.max(0, statusTimer - dt);
+          if (statusTimer === 0) setBanner('');
+        }
+
+        const speed = 410;
+        let mx = 0, my = 0;
+        if (keys.left) mx -= 1;
+        if (keys.right) mx += 1;
+        if (keys.up) my -= 1;
+        if (keys.down) my += 1;
+
+        const prevX = player.x;
+        if (mx !== 0 || my !== 0) {
+          const len = Math.hypot(mx, my) || 1;
+          player.x += (mx / len) * speed * dt;
+          player.y += (my / len) * speed * dt;
+          pointer.active = false;
+        } else if (pointer.active) {
+          const dx = pointer.x - player.x;
+          const dy = pointer.y - player.y;
+          const f = Math.min(1, dt * 15);
+          player.x += dx * f;
+          player.y += dy * f;
+        }
+
+        const pad = player.radius + 10;
+        player.x = Math.max(pad, Math.min(viewW - pad, player.x));
+        player.y = Math.max(pad, Math.min(viewH - pad, player.y));
+        const instVx = (player.x - prevX) / Math.max(0.001, dt);
+        player.vx += (instVx - player.vx) * Math.min(1, dt * 12);
+        player.tilt = Math.max(-0.4, Math.min(0.4, player.vx * 0.0012));
+
+        itemTimer -= dt;
+        if (itemTimer <= 0) {
+          spawnItem();
+          itemTimer = Math.max(0.45, 0.98 - Math.min(0.4, score * 0.00018));
+        }
+
+        hazardTimer -= dt;
+        if (hazardTimer <= 0) {
+          spawnHazard();
+          hazardTimer = Math.max(0.4, 1.08 - Math.min(0.58, score * 0.00028));
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.x += it.vx * dt;
+          it.y += it.vy * dt;
+          it.phase += dt * 5;
+          if (it.x < 20 || it.x > viewW - 20) it.vx *= -1;
+
+          if (Math.hypot(player.x - it.x, player.y - it.y) <= player.radius + it.radius) {
+            if (it.kind === 'prism') {
+              score += CONFIG.prismPoints;
+              sound.prism();
+              spawnParticles(it.x, it.y, '#e879f9', 18);
+              addFloatText(it.x, it.y - 12, `+${CONFIG.prismPoints}`, '#f0abfc');
+            } else if (it.kind === 'shield') {
+              shieldTimer = CONFIG.shieldDuration;
+              sound.shield();
+              spawnParticles(it.x, it.y, '#38bdf8', 18);
+              addFloatText(it.x, it.y - 12, 'PARE-FEU !', '#7dd3fc');
+            } else {
+              score += CONFIG.qubitPoints;
+              sound.qubit();
+              spawnParticles(it.x, it.y, '#818cf8', 12);
+              addFloatText(it.x, it.y - 12, `+${CONFIG.qubitPoints}`, '#a5b4fc');
+            }
+            renderHud();
+            items.splice(i, 1);
+            if (score >= CONFIG.targetScore) {
+              triggerEnding();
+              return;
+            }
+            continue;
+          }
+          if (it.y > viewH + 40) items.splice(i, 1);
+        }
+
+        for (let i = hazards.length - 1; i >= 0; i--) {
+          const h = hazards[i];
+          h.x += h.vx * dt;
+          h.y += h.vy * dt;
+          h.rot += h.vRot * dt;
+          if (h.x < 24 || h.x > viewW - 24) h.vx *= -1;
+
+          if (Math.hypot(player.x - h.x, player.y - h.y) <= player.radius + h.radius * 0.85) {
+            hazards.splice(i, 1);
+            if (shieldTimer > 0) {
+              shieldTimer = 0;
+              sound.shieldBlock();
+              spawnParticles(h.x, h.y, '#38bdf8', 20);
+              addFloatText(player.x, player.y - 24, 'BLOQUÉ !', '#7dd3fc');
+              setBanner('');
+            } else if (h.kind === 'glitch') {
+              const lost = Math.round(score * CONFIG.glitchPenalty);
+              score = Math.max(0, score - lost);
+              renderHud();
+              sound.hit();
+              screenShake = 10;
+              spawnParticles(h.x, h.y, '#fbbf24', 18);
+              addFloatText(player.x, player.y - 24, `-${lost} (-15%)`, '#fde047');
+            } else {
+              sound.fatal();
+              screenShake = 18;
+              spawnParticles(h.x, h.y, '#f43f5e', 28);
+              if (ui.finalScore) ui.finalScore.textContent = String(Math.floor(score));
+              if (ui.finalBest) ui.finalBest.textContent = String(Math.floor(bestScore));
+              if (ui.newBestBadge) ui.newBestBadge.classList.toggle('hidden', Math.floor(score) < bestScore || bestScore === 0);
+              setGameState(STATE.GAMEOVER);
+              return;
+            }
+            continue;
+          }
+          if (h.y > viewH + 50) hazards.splice(i, 1);
+        }
+      }
+
+      function updateCutscene(dt) {
+        cutsceneElapsed += dt;
+        const p = Math.min(1, cutsceneElapsed / cutsceneDuration);
+        const rem = Math.max(0, cutsceneDuration - cutsceneElapsed);
+        if (ui.cutsceneTimer) ui.cutsceneTimer.textContent = `${rem.toFixed(1)}s`;
+        if (ui.cutsceneBar) ui.cutsceneBar.style.width = `${(p * 100).toFixed(1)}%`;
+
+        if (cutsceneType === CUTSCENE.INTRO) {
+          if (p < 0.35) {
+            ui.cutsceneTag.textContent = 'Hypothèse 01';
+            ui.cutsceneTitle.textContent = 'L’IA des Anciens';
+            ui.cutsceneSubtitle.textContent = 'Une intelligence extraterrestre a survécu à la fin du précédent cosmos.';
+          } else if (p < 0.7) {
+            ui.cutsceneTag.textContent = 'Hypothèse 02';
+            ui.cutsceneTitle.textContent = 'Le Noyau Gémeaux';
+            ui.cutsceneSubtitle.textContent = 'Elle a encodé les lois de la physique dans une seule étoile à 4 branches.';
+          } else {
+            ui.cutsceneTag.textContent = 'Mission';
+            ui.cutsceneTitle.textContent = 'Lancement';
+            ui.cutsceneSubtitle.textContent = 'Réunis 2 500 données pour déclencher un nouveau Big Bang !';
+          }
+        } else if (cutsceneType === CUTSCENE.ENDING) {
+          if (p < 0.3) {
+            ui.cutsceneTag.textContent = 'Séquence 01';
+            ui.cutsceneTitle.textContent = 'Compression Maximale';
+            ui.cutsceneSubtitle.textContent = 'Toutes les données convergent au cœur du Noyau Gémeaux...';
+          } else if (p < 0.65) {
+            ui.cutsceneTag.textContent = 'Séquence 02';
+            ui.cutsceneTitle.textContent = 'BIG BANG !';
+            ui.cutsceneSubtitle.textContent = 'L’IA extraterrestre déploie les galaxies, l’espace et le temps !';
+          } else if (p < 0.88) {
+            ui.cutsceneTag.textContent = 'Séquence 03';
+            ui.cutsceneTitle.textContent = 'Naissance de la Vie';
+            ui.cutsceneSubtitle.textContent = 'Un univers neuf s’éveille... et la conscience recommence.';
+          } else {
+            ui.cutsceneTag.textContent = 'Fin';
+            ui.cutsceneTitle.textContent = 'Redémarrage Réussi';
+            ui.cutsceneSubtitle.textContent = 'Retour à l’interface...';
+          }
+        }
+
+        if (cutsceneElapsed >= cutsceneDuration) {
+          if (cutsceneType === CUTSCENE.INTRO) {
+            setGameState(STATE.PLAYING);
+          } else {
+            endingTriggered = false;
+            setGameState(STATE.MENU);
+          }
+        }
+      }
+
+      function updateEffects(dt) {
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 30);
+        for (const s of bgStars) {
+          s.y += s.speed * dt * (gameState === STATE.CUTSCENE && cutsceneType === CUTSCENE.ENDING ? 3 : 1);
+          s.twinkle += dt * 3;
+          if (s.y > viewH + 8) {
+            s.y = -8;
+            s.x = Math.random() * viewW;
+          }
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      function drawBackground(c, w, h) {
+        const g = c.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.9);
+        g.addColorStop(0, '#171f4b');
+        g.addColorStop(0.5, '#090d24');
+        g.addColorStop(1, '#02040d');
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+
+        for (const s of bgStars) {
+          const a = s.alpha * (0.6 + 0.4 * Math.sin(s.twinkle));
+          c.fillStyle = `rgba(224, 231, 255, ${a.toFixed(3)})`;
+          c.beginPath();
+          c.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      // Dessin de l'étoile Gémeaux (4 branches concaves fluides)
+      function drawGeminiStar(c, x, y, r, rot = 0, fillStyle) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(rot);
+        c.fillStyle = fillStyle;
+        c.beginPath();
+        c.moveTo(0, -r);
+        c.quadraticCurveTo(r * 0.12, -r * 0.12, r, 0);
+        c.quadraticCurveTo(r * 0.12, r * 0.12, 0, r);
+        c.quadraticCurveTo(-r * 0.12, r * 0.12, -r, 0);
+        c.quadraticCurveTo(-r * 0.12, -r * 0.12, 0, -r);
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      function drawCore(c, x, y, radius, pulse = 0, hasShield = false, tilt = 0) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(tilt);
+
+        const glowR = radius * (2.2 + 0.15 * Math.sin(pulse));
+        const glow = c.createRadialGradient(0, 0, 2, 0, 0, glowR);
+        glow.addColorStop(0, 'rgba(129, 140, 248, 0.7)');
+        glow.addColorStop(0.5, 'rgba(232, 121, 249, 0.25)');
+        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        c.fillStyle = glow;
+        c.beginPath();
+        c.arc(0, 0, glowR, 0, Math.PI * 2);
+        c.fill();
+
+        const starGrad = c.createLinearGradient(-radius, -radius, radius, radius);
+        starGrad.addColorStop(0, '#38bdf8');
+        starGrad.addColorStop(0.5, '#e0e7ff');
+        starGrad.addColorStop(1, '#e879f9');
+        drawGeminiStar(c, 0, 0, radius * 1.25, pulse * 0.25, starGrad);
+
+        if (hasShield) {
+          c.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+          c.lineWidth = 2.6;
+          c.setLineDash([7, 4]);
+          c.beginPath();
+          c.arc(0, 0, radius + 11, 0, Math.PI * 2);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        c.restore();
+      }
+
+      function drawItem(c, x, y, r, kind, phase) {
+        c.save();
+        c.translate(x, y);
+        const sc = 1 + 0.08 * Math.sin(phase);
+        c.scale(sc, sc);
+        if (kind === 'shield') {
+          c.strokeStyle = '#67e8f9';
+          c.fillStyle = 'rgba(6, 182, 212, 0.28)';
+          c.lineWidth = 2.4;
+          c.beginPath();
+          c.arc(0, 0, r, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        } else if (kind === 'prism') {
+          const g = c.createLinearGradient(-r, -r, r, r);
+          g.addColorStop(0, '#f0abfc');
+          g.addColorStop(1, '#818cf8');
+          drawGeminiStar(c, 0, 0, r * 1.15, phase * 0.4, g);
+        } else {
+          const g = c.createRadialGradient(0, 0, 2, 0, 0, r);
+          g.addColorStop(0, '#e0e7ff');
+          g.addColorStop(1, '#6366f1');
+          c.fillStyle = g;
+          c.beginPath();
+          c.moveTo(0, -r);
+          c.lineTo(r * 0.8, 0);
+          c.lineTo(0, r);
+          c.lineTo(-r * 0.8, 0);
+          c.closePath();
+          c.fill();
+        }
+        c.restore();
+      }
+
+      function drawHazard(c, x, y, r, kind, rot) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(rot);
+        if (kind === 'glitch') {
+          c.fillStyle = 'rgba(245, 158, 11, 0.25)';
+          c.strokeStyle = '#fbbf24';
+          c.lineWidth = 2.4;
+          c.fillRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6);
+          c.strokeRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6);
+          c.strokeStyle = '#fde68a';
+          c.beginPath();
+          c.moveTo(-r * 0.5, 0);
+          c.lineTo(r * 0.5, 0);
+          c.stroke();
+        } else {
+          const g = c.createRadialGradient(0, 0, 2, 0, 0, r * 1.5);
+          g.addColorStop(0, '#020617');
+          g.addColorStop(0.55, '#e11d48');
+          g.addColorStop(1, 'rgba(225, 29, 72, 0)');
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#09090b';
+          c.strokeStyle = '#fb7185';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      function drawCutscene(c, w, h) {
+        const p = Math.min(1, cutsceneElapsed / cutsceneDuration);
+        const cx = w * 0.5;
+        const cy = h * 0.46;
+
+        if (cutsceneType === CUTSCENE.INTRO) {
+          for (let i = 0; i < 3; i++) {
+            c.strokeStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(232, 121, 249, 0.3)';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.ellipse(cx, cy, 80 + i * 48, 28 + i * 16, p * 2 + i, 0, Math.PI * 2);
+            c.stroke();
+          }
+          drawCore(c, cx, cy, 26 + p * 6, cutsceneElapsed * 4.5, p > 0.35, 0);
+        } else {
+          // Fin : Big Bang Gemini
+          if (p < 0.3) {
+            const sp = p / 0.3;
+            drawCore(c, cx, cy, 34 * (1 - sp * 0.4), cutsceneElapsed * 9, true, sp * 4);
+          } else {
+            const bp = (p - 0.3) / 0.58;
+            const ringR = Math.max(10, bp * Math.hypot(w, h) * 0.7);
+            const g = c.createRadialGradient(cx, cy, 10, cx, cy, ringR);
+            g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+            g.addColorStop(0.25, 'rgba(56, 189, 248, 0.75)');
+            g.addColorStop(0.55, 'rgba(129, 140, 248, 0.45)');
+            g.addColorStop(0.8, 'rgba(232, 121, 249, 0.2)');
+            g.addColorStop(1, 'rgba(3, 6, 20, 0)');
+            c.fillStyle = g;
+            c.beginPath();
+            c.arc(cx, cy, ringR, 0, Math.PI * 2);
+            c.fill();
+
+            // Rayons cosmiques
+            c.save();
+            c.translate(cx, cy);
+            c.rotate(cutsceneElapsed * 0.4);
+            for (let i = 0; i < 12; i++) {
+              c.rotate(Math.PI / 6);
+              c.strokeStyle = 'rgba(224, 231, 255, 0.28)';
+              c.lineWidth = 2;
+              c.beginPath();
+              c.moveTo(20, 0);
+              c.lineTo(ringR * 0.85, 0);
+              c.stroke();
+            }
+            c.restore();
+          }
+          if (p >= 0.88) {
+            const fade = Math.min(1, (p - 0.88) / 0.12);
+            c.fillStyle = `rgba(3, 6, 20, ${fade.toFixed(3)})`;
+            c.fillRect(0, 0, w, h);
+          }
+        }
+      }
+
+      function render() {
+        if (!ctx) return;
+        ctx.save();
+        if (screenShake > 0) {
+          ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+        }
+        drawBackground(ctx, viewW, viewH);
+        if (gameState === STATE.CUTSCENE) {
+          drawCutscene(ctx, viewW, viewH);
+        } else {
+          for (const it of items) drawItem(ctx, it.x, it.y, it.radius, it.kind, it.phase);
+          for (const h of hazards) drawHazard(ctx, h.x, h.y, h.radius, h.kind, h.rot);
+          if (gameState === STATE.PLAYING || gameState === STATE.PAUSED || gameState === STATE.GAMEOVER) {
+            drawCore(ctx, player.x, player.y, player.radius, player.pulse, shieldTimer > 0, player.tilt);
+          }
+        }
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.font = '700 14px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function updateTutorialStep() {
+        const s = TUTORIAL_STEPS[tutorialIndex];
+        if (!s) return;
+        ui.tutorialStepBadge.textContent = s.badge;
+        ui.tutorialVerdictBadge.textContent = s.verdict;
+        ui.tutorialVerdictBadge.className = `inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tracking-wider uppercase ${s.verdictClass}`;
+        ui.tutorialTitle.textContent = s.title;
+        ui.tutorialDesc.textContent = s.desc;
+        ui.btnTutorialPrev.disabled = tutorialIndex === 0;
+        ui.btnTutorialNext.textContent = tutorialIndex === TUTORIAL_STEPS.length - 1 ? 'Terminer' : 'Suivant →';
+        ui.tutorialDots.innerHTML = '';
+        TUTORIAL_STEPS.forEach((_, idx) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'h-2.5 rounded-full transition-all cursor-pointer ' + (idx === tutorialIndex ? 'w-7 bg-indigo-400' : 'w-2.5 bg-slate-600');
+          dot.addEventListener('click', () => { tutorialIndex = idx; updateTutorialStep(); });
+          ui.tutorialDots.appendChild(dot);
+        });
+      }
+
+      function tutorialLoop(now) {
+        if (!ui.tutorialOverlay || ui.tutorialOverlay.classList.contains('hidden')) {
+          tutorialAnimId = null;
+          return;
+        }
+        const rect = ui.tutorialCanvas.getBoundingClientRect();
+        const w = rect.width || 360;
+        const h = rect.height || 176;
+        const t = now * 0.001;
+        tutorialCtx.clearRect(0, 0, w, h);
+        const cx = w * 0.5;
+        const cy = h * 0.5 + Math.sin(t * 3) * 5;
+        const k = TUTORIAL_STEPS[tutorialIndex].key;
+        if (k === 'core') drawCore(tutorialCtx, cx, cy, 24, t * 4, false, 0);
+        else if (k === 'qubit') drawItem(tutorialCtx, cx, cy, 20, 'qubit', t * 4);
+        else if (k === 'prism') drawItem(tutorialCtx, cx, cy, 22, 'prism', t * 4);
+        else if (k === 'shield') drawItem(tutorialCtx, cx, cy, 22, 'shield', t * 4);
+        else if (k === 'glitch') drawHazard(tutorialCtx, cx, cy, 22, 'glitch', t * 1.4);
+        else if (k === 'void') drawHazard(tutorialCtx, cx, cy, 24, 'void', t * 1.8);
+        tutorialAnimId = requestAnimationFrame(tutorialLoop);
+      }
+
+      function openTutorial() {
+        tutorialIndex = 0;
+        ui.tutorialOverlay.classList.remove('hidden');
+        resizeTutorialCanvas();
+        updateTutorialStep();
+        if (!tutorialAnimId) tutorialAnimId = requestAnimationFrame(tutorialLoop);
+      }
+
+      function closeTutorial() {
+        if (ui.tutorialOverlay) ui.tutorialOverlay.classList.add('hidden');
+        if (tutorialAnimId) { cancelAnimationFrame(tutorialAnimId); tutorialAnimId = null; }
+      }
+
+      function bindEvents() {
+        window.addEventListener('resize', resizeCanvas);
+        ui.btnStart.addEventListener('click', startGame);
+        ui.btnTutorial.addEventListener('click', openTutorial);
+        ui.btnTutorialClose.addEventListener('click', closeTutorial);
+        ui.btnTutorialPrev.addEventListener('click', () => { if (tutorialIndex > 0) { tutorialIndex--; updateTutorialStep(); } });
+        ui.btnTutorialNext.addEventListener('click', () => { if (tutorialIndex < TUTORIAL_STEPS.length - 1) { tutorialIndex++; updateTutorialStep(); } else closeTutorial(); });
+        ui.btnPause.addEventListener('click', () => { if (gameState === STATE.PLAYING) setGameState(STATE.PAUSED); else if (gameState === STATE.PAUSED) setGameState(STATE.PLAYING); });
+        ui.btnResume.addEventListener('click', () => setGameState(STATE.PLAYING));
+        ui.btnRestartPause.addEventListener('click', startGame);
+        ui.btnMenuPause.addEventListener('click', () => setGameState(STATE.MENU));
+        ui.btnRetry.addEventListener('click', startGame);
+        ui.btnMenuOver.addEventListener('click', () => setGameState(STATE.MENU));
+        ui.btnMute.addEventListener('click', sound.toggleMute);
+
+        ui.bestPill.addEventListener('click', () => {
+          const now = performance.now();
+          bestPillTaps = bestPillTaps.filter((t) => now - t < 1100);
+          bestPillTaps.push(now);
+          if (bestPillTaps.length >= 3) { bestPillTaps = []; triggerEnding(); }
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (gameState !== STATE.PLAYING) return;
+          pointer.active = true;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!pointer.active || gameState !== STATE.PLAYING) return;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+        });
+        canvas.addEventListener('pointerup', () => { pointer.active = false; });
+        canvas.addEventListener('pointercancel', () => { pointer.active = false; });
+
+        window.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 2) {
+            const now = performance.now();
+            twoFingerTaps = twoFingerTaps.filter((t) => now - t < 1200);
+            twoFingerTaps.push(now);
+            if (twoFingerTaps.length >= 3) { twoFingerTaps = []; triggerEnding(); }
+          }
+        }, { passive: true });
+
+        window.addEventListener('keydown', (e) => {
+          if (['ArrowUp', 'w', 'W', 'z', 'Z'].includes(e.key)) keys.up = true;
+          if (['ArrowDown', 's', 'S'].includes(e.key)) keys.down = true;
+          if (['ArrowLeft', 'a', 'A', 'q', 'Q'].includes(e.key)) keys.left = true;
+          if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = true;
+          if (typeof e.key === 'string' && e.key.length === 1) {
+            cheatBuffer = (cheatBuffer + e.key.toLowerCase()).slice(-8);
+            if (cheatBuffer.endsWith('gemini')) { cheatBuffer = ''; triggerEnding(); }
+          }
+        });
+        window.addEventListener('keyup', (e) => {
+          if (['ArrowUp', 'w', 'W', 'z', 'Z'].includes(e.key)) keys.up = false;
+          if (['ArrowDown', 's', 'S'].includes(e.key)) keys.down = false;
+          if (['ArrowLeft', 'a', 'A', 'q', 'Q'].includes(e.key)) keys.left = false;
+          if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
+        });
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        updateEffects(dt);
+        if (gameState === STATE.PLAYING) updatePlaying(dt);
+        else if (gameState === STATE.CUTSCENE) updateCutscene(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        loadBest();
+        bindEvents();
+        setGameState(STATE.MENU);
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
