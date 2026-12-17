@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Le Premier Avion au Monde</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0c4a6e;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .glass-aero {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .btn-aero {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #ea580c 100%);
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn-aero:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.45);
+    }
+    .btn-aero:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="text-slate-50 antialiased">
+  <!-- Canvas principal -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD en partie -->
+  <header id="hud" class="hidden fixed top-0 left-0 right-0 z-20 pointer-events-none px-3 pt-3 sm:px-6 sm:pt-5">
+    <div class="max-w-5xl mx-auto flex items-start justify-between gap-2">
+      <div class="flex flex-col items-start gap-2">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 pointer-events-auto">
+          <div class="rounded-2xl border border-amber-300/40 bg-slate-950/75 px-3.5 py-2 backdrop-blur-md shadow-lg">
+            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-amber-200/90">Points</div>
+            <div id="score-display" class="text-lg sm:text-2xl font-extrabold text-white tabular-nums">0</div>
+          </div>
+
+          <button id="best-pill" type="button" title="Record personnel" class="text-left rounded-2xl border border-sky-300/40 bg-slate-950/75 px-3.5 py-2 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-sky-200/90">Record</div>
+            <div id="best-display" class="text-lg sm:text-2xl font-extrabold text-sky-100 tabular-nums">0</div>
+          </button>
+
+          <!-- Vie de l'avion -->
+          <div class="rounded-2xl border border-emerald-300/35 bg-slate-950/75 px-3.5 py-2 backdrop-blur-md shadow-lg min-w-[130px] sm:min-w-[165px]">
+            <div class="flex items-center justify-between text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-200">
+              <span>Vie Avion</span>
+              <span id="hp-display" class="tabular-nums text-white">100%</span>
+            </div>
+            <div class="mt-1.5 w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+              <div id="hp-bar" class="h-full w-full bg-gradient-to-r from-emerald-400 to-lime-300 transition-all duration-150"></div>
+            </div>
+          </div>
+
+          <!-- Objectif 4000 pts -->
+          <div class="hidden md:block rounded-2xl border border-amber-300/30 bg-slate-950/70 px-3.5 py-2 backdrop-blur-md shadow-lg min-w-[175px]">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-amber-200/90">
+              <span>Je sais voler !</span>
+              <span id="progress-pct" class="tabular-nums text-white">0%</span>
+            </div>
+            <div class="mt-1.5 w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="progress-bar" class="h-full w-0 bg-gradient-to-r from-amber-300 via-orange-400 to-yellow-200 transition-all duration-100"></div>
+            </div>
+          </div>
+        </div>
+        <div id="status-banner" class="hidden"></div>
+      </div>
+
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button id="btn-mute" type="button" aria-label="Son" class="p-3 rounded-2xl border border-amber-300/35 bg-slate-950/80 hover:bg-slate-900/90 text-slate-100 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+          <svg id="icon-sound-on" class="w-5 h-5 sm:w-6 sm:h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="icon-sound-off" class="hidden w-5 h-5 sm:w-6 sm:h-6 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+        <button id="btn-pause" type="button" aria-label="Pause" class="p-3 rounded-2xl border border-amber-300/35 bg-slate-950/80 hover:bg-slate-900/90 text-slate-100 backdrop-blur-md shadow-lg transition active:scale-95 cursor-pointer">
+          <svg id="icon-pause" class="w-5 h-5 sm:w-6 sm:h-6 text-sky-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6v12M14 6v12" />
+          </svg>
+          <svg id="icon-play" class="hidden w-5 h-5 sm:w-6 sm:h-6 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5v14l11-7z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bandeau Cinématique -->
+  <section id="cutscene-hud" class="hidden fixed inset-x-0 bottom-5 sm:bottom-8 z-20 pointer-events-none px-4">
+    <div class="max-w-xl mx-auto glass-aero rounded-3xl p-4 sm:p-5 text-center">
+      <div class="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+        <span id="cutscene-tag">Journal de Vol</span>
+        <span id="cutscene-timer" class="rounded-full bg-amber-400/20 border border-amber-300/40 px-2.5 py-0.5 tabular-nums">0.0s</span>
+      </div>
+      <h2 id="cutscene-title" class="mt-1.5 text-lg sm:text-xl font-extrabold text-white">Préparation</h2>
+      <p id="cutscene-subtitle" class="mt-1 text-xs sm:text-sm text-slate-200">Le premier avion de l'Histoire s'élance...</p>
+      <div class="mt-3 w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div id="cutscene-bar" class="h-full w-0 bg-gradient-to-r from-amber-300 via-orange-400 to-yellow-200 transition-all duration-75"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Écran d'accueil -->
+  <section id="start-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+    <div class="glass-aero w-full max-w-lg rounded-3xl p-6 sm:p-8 text-center">
+      <div class="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-400/15 px-3.5 py-1 text-xs font-bold tracking-wider uppercase text-amber-200">
+        ✈ Édition Pionniers • Sur Terre
+      </div>
+
+      <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-amber-200 via-yellow-100 to-sky-200 bg-clip-text text-transparent">
+        Le Premier Avion au Monde
+      </h1>
+
+      <p class="mt-3 text-sm sm:text-base text-slate-100/95 leading-relaxed">
+        Tu pilotes le tout premier biplan en bois et toile sur Terre ! Attrape les <strong class="text-amber-300">Rayons de soleil</strong>, survis aux oiseaux et à l'éclair de JacOB, et atteins <span class="text-yellow-200 font-extrabold">4 000 points</span> pour te reposer et dire : <strong class="text-white italic">« Je sais voler ! »</strong>
+      </p>
+
+      <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="btn-start" type="button" class="btn-aero w-full sm:w-auto px-7 py-3.5 rounded-2xl text-slate-950 font-extrabold text-base shadow-lg cursor-pointer">
+          Décoller !
+        </button>
+        <button id="btn-tutorial" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl border border-amber-300/35 bg-slate-950/80 hover:bg-slate-900 text-amber-100 font-semibold text-base transition cursor-pointer">
+          Guide (1 à 1)
+        </button>
+      </div>
+
+      <p class="mt-5 text-[11px] text-slate-300">
+        Tactile, souris ou flèches • Code secret fin : <span class="text-white font-semibold">voler</span> ou triple-tap à 2 doigts
+      </p>
+    </div>
+  </section>
+
+  <!-- Tutoriel 1 à 1 -->
+  <section id="tutorial-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="glass-aero w-full max-w-md rounded-3xl p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2">
+        <span id="tutorial-step-badge" class="text-xs font-bold uppercase tracking-wider text-amber-300">Élément 1 / 7</span>
+        <button id="btn-tutorial-close" type="button" class="rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 cursor-pointer">
+          Fermer ✕
+        </button>
+      </div>
+
+      <div class="mt-3 rounded-2xl overflow-hidden border border-amber-300/30 bg-sky-950">
+        <canvas id="tutorial-canvas" class="w-full h-44 block"></canvas>
+      </div>
+
+      <div class="mt-4">
+        <span id="tutorial-verdict-badge" class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tracking-wider uppercase bg-amber-500/20 text-amber-200 border-amber-400/40">
+          TON AVION
+        </span>
+        <h3 id="tutorial-title" class="mt-2 text-xl font-extrabold text-white">Le Premier Biplan</h3>
+        <p id="tutorial-desc" class="mt-1.5 text-sm text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <div id="tutorial-dots" class="mt-4 flex items-center justify-center gap-1.5"></div>
+
+      <div class="mt-5 flex items-center justify-between gap-3">
+        <button id="btn-tutorial-prev" type="button" class="flex-1 py-3 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 disabled:opacity-40 text-slate-200 font-semibold text-sm transition cursor-pointer">
+          ← Précédent
+        </button>
+        <button id="btn-tutorial-next" type="button" class="btn-aero flex-1 py-3 rounded-2xl text-slate-950 font-bold text-sm shadow-md cursor-pointer">
+          Suivant →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="pause-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="glass-aero w-full max-w-sm rounded-3xl p-6 text-center">
+      <h2 class="text-2xl font-extrabold text-white">Vol en Pause</h2>
+      <p class="mt-1.5 text-sm text-slate-300">Le vent s'est figé un instant.</p>
+      <div class="mt-6 flex flex-col gap-3">
+        <button id="btn-resume" type="button" class="btn-aero w-full py-3.5 rounded-2xl text-slate-950 font-bold text-base cursor-pointer">
+          Reprendre
+        </button>
+        <button id="btn-restart-pause" type="button" class="w-full py-3 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-sm cursor-pointer">
+          Recommencer
+        </button>
+        <button id="btn-menu-pause" type="button" class="w-full py-3 rounded-2xl border border-slate-800 bg-slate-950/70 hover:bg-slate-900 text-slate-400 font-semibold text-sm cursor-pointer">
+          Accueil
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Over -->
+  <section id="gameover-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-aero w-full max-w-md rounded-3xl p-6 sm:p-8 text-center">
+      <div class="inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
+        Crash en Plein Vol
+      </div>
+      <h2 class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-white">L'avion s'est écrasé</h2>
+      <p id="gameover-reason" class="mt-1.5 text-sm text-slate-200">La structure en bois n'a pas tenu le choc.</p>
+
+      <div class="mt-5 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-3.5">
+          <div class="text-xs font-semibold uppercase text-slate-400">Points</div>
+          <div id="final-score" class="mt-1 text-2xl font-extrabold text-white tabular-nums">0</div>
+        </div>
+        <div class="rounded-2xl border border-amber-400/30 bg-amber-950/30 p-3.5">
+          <div class="text-xs font-semibold uppercase text-amber-300/90">Record</div>
+          <div id="final-best" class="mt-1 text-2xl font-extrabold text-amber-200 tabular-nums">0</div>
+        </div>
+      </div>
+
+      <div id="new-best-badge" class="hidden mt-3 inline-flex items-center rounded-full border border-sky-400/40 bg-sky-400/15 px-3 py-1 text-xs font-bold text-sky-200">
+        ✦ Nouveau record d'altitude !
+      </div>
+
+      <div class="mt-6 flex flex-col sm:flex-row gap-3">
+        <button id="btn-retry" type="button" class="btn-aero flex-1 py-3.5 rounded-2xl text-slate-950 font-bold text-base cursor-pointer">
+          Redécoller
+        </button>
+        <button id="btn-menu-over" type="button" class="flex-1 py-3.5 rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-base cursor-pointer">
+          Accueil
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY_BEST = 'premier_avion_au_monde_best_v1';
+
+      const CONFIG = {
+        passiveRate: 0.5,        // +0,5 point par seconde sans rien attraper
+        sunPoints: 5,            // +5 points par rayon de soleil
+        targetScore: 4000,       // 4 000 points pour "Je sais voler !"
+        introDuration: 20.0,     // Intro >= 20 secondes
+        outroDuration: 20.0,     // Outro >= 20 secondes
+        eventCutsceneDuration: 5.0 // 5 secondes pour chaque objet
+      };
+
+      const STATE = {
+        MENU: 'menu',
+        PLAYING: 'playing',
+        PAUSED: 'paused',
+        CUTSCENE: 'cutscene',
+        GAMEOVER: 'gameover'
+      };
+
+      const CUTSCENE = {
+        NONE: null,
+        INTRO: 'intro',
+        OUTRO: 'outro',
+        MOON: 'moon',
+        YOHAN: 'yohan',
+        MUHAMMED: 'muhammed',
+        JACOB: 'jacob'
+      };
+
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+
+      const ui = {
+        hud: document.getElementById('hud'),
+        score: document.getElementById('score-display'),
+        best: document.getElementById('best-display'),
+        bestPill: document.getElementById('best-pill'),
+        hpDisplay: document.getElementById('hp-display'),
+        hpBar: document.getElementById('hp-bar'),
+        progressPct: document.getElementById('progress-pct'),
+        progressBar: document.getElementById('progress-bar'),
+        statusBanner: document.getElementById('status-banner'),
+        btnPause: document.getElementById('btn-pause'),
+        iconPause: document.getElementById('icon-pause'),
+        iconPlay: document.getElementById('icon-play'),
+        btnMute: document.getElementById('btn-mute'),
+        iconSoundOn: document.getElementById('icon-sound-on'),
+        iconSoundOff: document.getElementById('icon-sound-off'),
+        startOverlay: document.getElementById('start-overlay'),
+        btnStart: document.getElementById('btn-start'),
+        btnTutorial: document.getElementById('btn-tutorial'),
+        tutorialOverlay: document.getElementById('tutorial-overlay'),
+        tutorialCanvas: document.getElementById('tutorial-canvas'),
+        tutorialStepBadge: document.getElementById('tutorial-step-badge'),
+        tutorialVerdictBadge: document.getElementById('tutorial-verdict-badge'),
+        tutorialTitle: document.getElementById('tutorial-title'),
+        tutorialDesc: document.getElementById('tutorial-desc'),
+        tutorialDots: document.getElementById('tutorial-dots'),
+        btnTutorialPrev: document.getElementById('btn-tutorial-prev'),
+        btnTutorialNext: document.getElementById('btn-tutorial-next'),
+        btnTutorialClose: document.getElementById('btn-tutorial-close'),
+        pauseOverlay: document.getElementById('pause-overlay'),
+        btnResume: document.getElementById('btn-resume'),
+        btnRestartPause: document.getElementById('btn-restart-pause'),
+        btnMenuPause: document.getElementById('btn-menu-pause'),
+        gameoverOverlay: document.getElementById('gameover-overlay'),
+        gameoverReason: document.getElementById('gameover-reason'),
+        finalScore: document.getElementById('final-score'),
+        finalBest: document.getElementById('final-best'),
+        newBestBadge: document.getElementById('new-best-badge'),
+        btnRetry: document.getElementById('btn-retry'),
+        btnMenuOver: document.getElementById('btn-menu-over'),
+        cutsceneHud: document.getElementById('cutscene-hud'),
+        cutsceneTag: document.getElementById('cutscene-tag'),
+        cutsceneTitle: document.getElementById('cutscene-title'),
+        cutsceneSubtitle: document.getElementById('cutscene-subtitle'),
+        cutsceneTimer: document.getElementById('cutscene-timer'),
+        cutsceneBar: document.getElementById('cutscene-bar')
+      };
+
+      const tutorialCtx = ui.tutorialCanvas ? ui.tutorialCanvas.getContext('2d') : null;
+
+      // Web Audio API (aucun fichier externe)
+      const sound = (() => {
+        let audioCtx = null;
+        let muted = false;
+
+        function ensureContext() {
+          if (muted) return null;
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        }
+
+        function tone(freq, endFreq, dur, type = 'sine', vol = 0.08) {
+          const ac = ensureContext();
+          if (!ac) return;
+          try {
+            const now = ac.currentTime;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+          } catch (_) {}
+        }
+
+        function updateUi() {
+          if (ui.iconSoundOn) ui.iconSoundOn.classList.toggle('hidden', muted);
+          if (ui.iconSoundOff) ui.iconSoundOff.classList.toggle('hidden', !muted);
+        }
+
+        return {
+          toggleMute() {
+            muted = !muted;
+            updateUi();
+            if (!muted) tone(520, 740, 0.14, 'triangle', 0.07);
+          },
+          sun() { tone(600, 920, 0.18, 'sine', 0.08); },
+          moon() { tone(420, 620, 0.28, 'triangle', 0.07); },
+          bird() { tone(240, 110, 0.3, 'sawtooth', 0.09); },
+          thunder() {
+            tone(130, 38, 0.55, 'sawtooth', 0.12);
+            setTimeout(() => tone(90, 32, 0.45, 'square', 0.08), 110);
+          },
+          miracle() {
+            tone(523, 784, 0.25, 'sine', 0.09);
+            setTimeout(() => tone(784, 1046, 0.35, 'triangle', 0.09), 180);
+          },
+          victory() {
+            tone(523, 659, 0.25, 'triangle', 0.09);
+            setTimeout(() => tone(659, 784, 0.25, 'triangle', 0.09), 200);
+            setTimeout(() => tone(784, 1046, 0.45, 'sine', 0.1), 400);
+          }
+        };
+      })();
+
+      let viewW = window.innerWidth || 800;
+      let viewH = window.innerHeight || 600;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let gameState = STATE.MENU;
+      let cutsceneType = CUTSCENE.NONE;
+      let cutsceneElapsed = 0;
+      let cutsceneDuration = 0;
+      let cutsceneOutcome = null; // Pour Jacob: 'die' | 'nothing' | 'heal'
+      let pendingGameOverReason = '';
+
+      let score = 0;
+      let bestScore = 0;
+      let planeHp = 100;
+      let statusTimer = 0;
+      let itemTimer = 0;
+      let hazardTimer = 0;
+      let screenShake = 0;
+      let outroTriggered = false;
+
+      const player = {
+        x: 400,
+        y: 300,
+        radius: 20,
+        vx: 0,
+        tilt: 0,
+        propAngle: 0
+      };
+
+      const pointer = { active: false, x: 400, y: 300 };
+      const keys = { up: false, down: false, left: false, right: false };
+
+      let items = [];
+      let hazards = [];
+      let particles = [];
+      let floatingTexts = [];
+      let clouds = [];
+      let cheatBuffer = '';
+      let twoFingerTaps = [];
+      let bestPillTaps = [];
+
+      const TUTORIAL_STEPS = [
+        {
+          key: 'plane',
+          badge: 'Élément 1 / 7',
+          verdict: 'TON AVION (100% VIE)',
+          verdictClass: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+          title: 'Le Premier Biplan',
+          desc: 'Construit en bois et en toile ! Vole sur Terre jusqu’à 4 000 points pour te reposer et dire « Je sais voler ! ». Voler sans rien attraper rapporte +0,5 pt/s.'
+        },
+        {
+          key: 'sun',
+          badge: 'Élément 2 / 7',
+          verdict: 'BIEN (+5 PTS EN VOL)',
+          verdictClass: 'bg-yellow-500/20 text-yellow-200 border-yellow-400/40',
+          title: 'Rayon de Soleil',
+          desc: 'Réchauffe les ailes du biplan et rapporte +5 points immédiatement en plein vol, sans cinématique.'
+        },
+        {
+          key: 'moon',
+          badge: 'Élément 3 / 7',
+          verdict: 'SOIN (REPART À 50% + CINÉ 5S)',
+          verdictClass: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40',
+          title: 'Rayon de Lune',
+          desc: 'Un rayon argenté magique qui fait repartir la vie de l’avion à 50 % (cinématique de 5 secondes).'
+        },
+        {
+          key: 'yohan',
+          badge: 'Élément 4 / 7',
+          verdict: 'DANGEREUX (-90% VIE + CINÉ 5S)',
+          verdictClass: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
+          title: 'Oiseau YoHAN',
+          desc: 'Un immense oiseau bleu et vert qui arrache 90 % de la vie de l’avion lors d’une cinématique de 5 secondes.'
+        },
+        {
+          key: 'muhammed',
+          badge: 'Élément 5 / 7',
+          verdict: 'DANGEREUX (-10% VIE / -1% PTS)',
+          verdictClass: 'bg-orange-500/20 text-orange-200 border-orange-400/40',
+          title: 'Oiseau MuhaMMED',
+          desc: 'Un oiseau rouge très vif : -10 % de vie sur l’avion et -1 % sur les points, avec une cinématique de 5 secondes.'
+        },
+        {
+          key: 'jacob',
+          badge: 'Élément 6 / 7',
+          verdict: 'TRÈS RISQUÉ (98% / 1% / 1%)',
+          verdictClass: 'bg-rose-600/25 text-rose-200 border-rose-400/50',
+          title: 'Éclair de JacOB',
+          desc: '98 % de chance de mourir sur le coup, 1 % de ne rien faire, et 1 % de repartir avec 100 % de vie ! Cinématique de 5 secondes.'
+        },
+        {
+          key: 'outro',
+          badge: 'Élément 7 / 7',
+          verdict: 'OBJECTIF 4 000 POINTS',
+          verdictClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+          title: '« Je sais voler ! »',
+          desc: 'À 4 000 points, l’intro laisse place à une grande cinématique de fin de 20 secondes où l’avion se pose pour de bon.'
+        }
+      ];
+
+      let tutorialIndex = 0;
+      let tutorialAnimId = null;
+
+      function loadBest() {
+        try {
+          const val = parseFloat(localStorage.getItem(STORAGE_KEY_BEST) || '0');
+          bestScore = Number.isFinite(val) && val > 0 ? val : 0;
+        } catch (_) {
+          bestScore = 0;
+        }
+        renderHud();
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem(STORAGE_KEY_BEST, String(Math.floor(bestScore)));
+        } catch (_) {}
+      }
+
+      function renderHud() {
+        if (score > bestScore) {
+          bestScore = Math.floor(score);
+          saveBest();
+        }
+        const pct = Math.min(100, Math.round((score / CONFIG.targetScore) * 100));
+        const hpVal = Math.max(0, Math.min(100, Math.round(planeHp)));
+
+        if (ui.score) ui.score.textContent = String(Math.floor(score));
+        if (ui.best) ui.best.textContent = String(Math.floor(bestScore));
+        if (ui.progressPct) ui.progressPct.textContent = `${pct}%`;
+        if (ui.progressBar) ui.progressBar.style.width = `${pct}%`;
+        if (ui.hpDisplay) ui.hpDisplay.textContent = `${hpVal}%`;
+        if (ui.hpBar) {
+          ui.hpBar.style.width = `${hpVal}%`;
+          if (hpVal > 55) {
+            ui.hpBar.className = 'h-full bg-gradient-to-r from-emerald-400 to-lime-300 transition-all duration-150';
+          } else if (hpVal > 25) {
+            ui.hpBar.className = 'h-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-all duration-150';
+          } else {
+            ui.hpBar.className = 'h-full bg-gradient-to-r from-rose-500 to-red-400 transition-all duration-150';
+          }
+        }
+      }
+
+      function initClouds() {
+        clouds = [];
+        for (let i = 0; i < 16; i++) {
+          clouds.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            w: 75 + Math.random() * 110,
+            h: 28 + Math.random() * 34,
+            speed: 22 + Math.random() * 34,
+            alpha: 0.25 + Math.random() * 0.4
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        viewW = Math.max(320, window.innerWidth || 800);
+        viewH = Math.max(320, window.innerHeight || 600);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas) {
+          canvas.width = Math.floor(viewW * dpr);
+          canvas.height = Math.floor(viewH * dpr);
+        }
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (clouds.length === 0) initClouds();
+        resizeTutorialCanvas();
+      }
+
+      function resizeTutorialCanvas() {
+        if (!ui.tutorialCanvas || !tutorialCtx) return;
+        const rect = ui.tutorialCanvas.getBoundingClientRect();
+        const w = Math.max(240, rect.width || 360);
+        const h = Math.max(140, rect.height || 176);
+        const tDpr = Math.min(window.devicePixelRatio || 1, 2);
+        ui.tutorialCanvas.width = Math.floor(w * tDpr);
+        ui.tutorialCanvas.height = Math.floor(h * tDpr);
+        tutorialCtx.setTransform(tDpr, 0, 0, tDpr, 0, 0);
+      }
+
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 45 + Math.random() * 180;
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            size: 2 + Math.random() * 3.5,
+            color,
+            life: 0.45 + Math.random() * 0.4,
+            maxLife: 0.85
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color) {
+        floatingTexts.push({ x, y, vy: -42, text, color, life: 1.05 });
+      }
+
+      function setGameState(next) {
+        gameState = next;
+        if (ui.startOverlay) ui.startOverlay.classList.toggle('hidden', gameState !== STATE.MENU);
+        if (ui.pauseOverlay) ui.pauseOverlay.classList.toggle('hidden', gameState !== STATE.PAUSED);
+        if (ui.gameoverOverlay) ui.gameoverOverlay.classList.toggle('hidden', gameState !== STATE.GAMEOVER);
+        if (ui.cutsceneHud) ui.cutsceneHud.classList.toggle('hidden', gameState !== STATE.CUTSCENE);
+        if (ui.hud) ui.hud.classList.toggle('hidden', gameState === STATE.MENU || gameState === STATE.CUTSCENE);
+        if (ui.iconPause && ui.iconPlay) {
+          const paused = gameState === STATE.PAUSED;
+          ui.iconPause.classList.toggle('hidden', paused);
+          ui.iconPlay.classList.toggle('hidden', !paused);
+        }
+      }
+
+      function startCutscene(type, duration, tag, title, subtitle) {
+        cutsceneType = type;
+        cutsceneElapsed = 0;
+        cutsceneDuration = duration;
+        if (ui.cutsceneTag) ui.cutsceneTag.textContent = tag;
+        if (ui.cutsceneTitle) ui.cutsceneTitle.textContent = title;
+        if (ui.cutsceneSubtitle) ui.cutsceneSubtitle.textContent = subtitle;
+        setGameState(STATE.CUTSCENE);
+      }
+
+      function startGame() {
+        closeTutorial();
+        score = 0;
+        planeHp = 100;
+        itemTimer = 0.4;
+        hazardTimer = 1.0;
+        outroTriggered = false;
+        pendingGameOverReason = '';
+        items = [];
+        hazards = [];
+        particles = [];
+        floatingTexts = [];
+        player.x = viewW * 0.5;
+        player.y = viewH * 0.72;
+        player.vx = 0;
+        pointer.active = false;
+        renderHud();
+        startCutscene(
+          CUTSCENE.INTRO,
+          CONFIG.introDuration,
+          'Cinématique d’Intro • 20s',
+          'Le Premier Avion au Monde',
+          'Sur Terre, l’heure du tout premier décollage historique a sonné...'
+        );
+      }
+
+      function triggerOutro() {
+        if (outroTriggered && gameState === STATE.CUTSCENE && cutsceneType === CUTSCENE.OUTRO) return;
+        outroTriggered = true;
+        closeTutorial();
+        score = Math.max(score, CONFIG.targetScore);
+        renderHud();
+        sound.victory();
+        startCutscene(
+          CUTSCENE.OUTRO,
+          CONFIG.outroDuration,
+          'Cinématique de Fin • 20s',
+          '« Je sais voler ! »',
+          '4 000 points atteints ! Le premier avion se pose enfin sur Terre...'
+        );
+      }
+
+      function showGameOver(reason) {
+        if (ui.gameoverReason) ui.gameoverReason.textContent = reason;
+        if (ui.finalScore) ui.finalScore.textContent = String(Math.floor(score));
+        if (ui.finalBest) ui.finalBest.textContent = String(Math.floor(bestScore));
+        if (ui.newBestBadge) ui.newBestBadge.classList.toggle('hidden', Math.floor(score) < bestScore || bestScore === 0);
+        setGameState(STATE.GAMEOVER);
+      }
+
+      function spawnItem() {
+        const margin = 44;
+        const x = margin + Math.random() * Math.max(60, viewW - margin * 2);
+        const vy = 95 + Math.random() * 65 + Math.min(90, score * 0.025);
+        const kind = Math.random() < 0.22 ? 'moon' : 'sun';
+        items.push({
+          x, y: -28,
+          vx: (Math.random() - 0.5) * 32,
+          vy,
+          radius: kind === 'moon' ? 18 : 16,
+          kind,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnHazard() {
+        const margin = 48;
+        const x = margin + Math.random() * Math.max(60, viewW - margin * 2);
+        const vy = 115 + Math.random() * 80 + Math.min(120, score * 0.03);
+        const r = Math.random();
+        let kind = 'muhammed';
+        if (r < 0.20) kind = 'jacob';
+        else if (r < 0.52) kind = 'yohan';
+
+        hazards.push({
+          x, y: -34,
+          vx: (Math.random() - 0.5) * 58,
+          vy,
+          radius: kind === 'yohan' ? 22 : (kind === 'jacob' ? 19 : 18),
+          kind,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function updatePlaying(dt) {
+        player.propAngle += dt * 28;
+        // Voler sans rien attraper : +0,5 point / seconde
+        score += dt * CONFIG.passiveRate;
+        renderHud();
+
+        if (score >= CONFIG.targetScore) {
+          triggerOutro();
+          return;
+        }
+
+        const speed = 380;
+        let mx = 0, my = 0;
+        if (keys.left) mx -= 1;
+        if (keys.right) mx += 1;
+        if (keys.up) my -= 1;
+        if (keys.down) my += 1;
+
+        const prevX = player.x;
+        if (mx !== 0 || my !== 0) {
+          const len = Math.hypot(mx, my) || 1;
+          player.x += (mx / len) * speed * dt;
+          player.y += (my / len) * speed * dt;
+          pointer.active = false;
+        } else if (pointer.active) {
+          const dx = pointer.x - player.x;
+          const dy = pointer.y - player.y;
+          const f = Math.min(1, dt * 14);
+          player.x += dx * f;
+          player.y += dy * f;
+        }
+
+        const pad = player.radius + 14;
+        player.x = Math.max(pad, Math.min(viewW - pad, player.x));
+        player.y = Math.max(pad, Math.min(viewH - pad, player.y));
+        const instVx = (player.x - prevX) / Math.max(0.001, dt);
+        player.vx += (instVx - player.vx) * Math.min(1, dt * 12);
+        player.tilt = Math.max(-0.42, Math.min(0.42, player.vx * 0.0012));
+
+        itemTimer -= dt;
+        if (itemTimer <= 0) {
+          spawnItem();
+          itemTimer = Math.max(0.65, 1.25 - Math.min(0.35, score * 0.0001));
+        }
+
+        hazardTimer -= dt;
+        if (hazardTimer <= 0) {
+          spawnHazard();
+          hazardTimer = Math.max(0.6, 1.35 - Math.min(0.45, score * 0.00014));
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.x += it.vx * dt;
+          it.y += it.vy * dt;
+          it.phase += dt * 4.5;
+          if (it.x < 24 || it.x > viewW - 24) it.vx *= -1;
+
+          if (Math.hypot(player.x - it.x, player.y - it.y) <= player.radius + it.radius) {
+            items.splice(i, 1);
+            if (it.kind === 'sun') {
+              score += CONFIG.sunPoints;
+              renderHud();
+              sound.sun();
+              spawnParticles(it.x, it.y, '#fde047', 16);
+              addFloatText(it.x, it.y - 12, '+5 pts', '#fef08a');
+              if (score >= CONFIG.targetScore) {
+                triggerOutro();
+              }
+            } else {
+              planeHp = 50;
+              renderHud();
+              sound.moon();
+              spawnParticles(it.x, it.y, '#c7d2fe', 18);
+              addFloatText(it.x, it.y - 12, 'VIE → 50%', '#e0e7ff');
+              startCutscene(
+                CUTSCENE.MOON,
+                CONFIG.eventCutsceneDuration,
+                'Rayon de Lune • 5s',
+                'L’avion repart à 50 % !',
+                'Une lueur lunaire stabilise le biplan à la moitié de sa vie.'
+              );
+              return;
+            }
+          }
+          if (it.y > viewH + 45) items.splice(i, 1);
+        }
+
+        for (let i = hazards.length - 1; i >= 0; i--) {
+          const h = hazards[i];
+          h.x += h.vx * dt;
+          h.y += h.vy * dt;
+          h.phase += dt * 7;
+          if (h.x < 28 || h.x > viewW - 28) h.vx *= -1;
+
+          if (Math.hypot(player.x - h.x, player.y - h.y) <= player.radius + h.radius * 0.85) {
+            hazards.splice(i, 1);
+            pendingGameOverReason = '';
+
+            if (h.kind === 'yohan') {
+              planeHp = Math.max(0, planeHp - 90);
+              renderHud();
+              sound.bird();
+              screenShake = 14;
+              spawnParticles(h.x, h.y, '#22d3ee', 20);
+              if (planeHp <= 0) {
+                pendingGameOverReason = 'L’Oiseau YoHAN a arraché les derniers 90 % de vie de l’avion.';
+              }
+              startCutscene(
+                CUTSCENE.YOHAN,
+                CONFIG.eventCutsceneDuration,
+                'Oiseau YoHAN • 5s',
+                '-90 % de vie sur l’avion !',
+                'Un immense oiseau bleu et vert percute violemment les ailes !'
+              );
+            } else if (h.kind === 'muhammed') {
+              planeHp = Math.max(0, planeHp - 10);
+              const lostPts = score * 0.01;
+              score = Math.max(0, score - lostPts);
+              renderHud();
+              sound.bird();
+              screenShake = 8;
+              spawnParticles(h.x, h.y, '#ef4444', 16);
+              if (planeHp <= 0) {
+                pendingGameOverReason = 'L’Oiseau MuhaMMED a fini par briser le biplan.';
+              }
+              startCutscene(
+                CUTSCENE.MUHAMMED,
+                CONFIG.eventCutsceneDuration,
+                'Oiseau MuhaMMED • 5s',
+                '-10 % vie et -1 % points !',
+                'L’oiseau rouge érafle la toile et fait chuter légèrement le score.'
+              );
+            } else {
+              // Éclair de JacOB : 98% mort, 1% rien, 1% vie 100%
+              const roll = Math.random();
+              screenShake = 18;
+              if (roll < 0.98) {
+                cutsceneOutcome = 'die';
+                planeHp = 0;
+                pendingGameOverReason = 'L’Éclair de JacOB a foudroyé l’avion sur le coup (98 % de chance) !';
+                sound.thunder();
+                spawnParticles(h.x, h.y, '#fef08a', 28);
+                renderHud();
+                startCutscene(
+                  CUTSCENE.JACOB,
+                  CONFIG.eventCutsceneDuration,
+                  'Éclair de JacOB • 5s',
+                  'FOUDROYÉ ! (98%)',
+                  'L’éclair de JacOB s’abat violemment sur le premier avion...'
+                );
+              } else if (roll < 0.99) {
+                cutsceneOutcome = 'nothing';
+                sound.moon();
+                spawnParticles(h.x, h.y, '#94a3b8', 18);
+                startCutscene(
+                  CUTSCENE.JACOB,
+                  CONFIG.eventCutsceneDuration,
+                  'Éclair de JacOB • 5s',
+                  'MIRACLE : Rien ! (1%)',
+                  'L’éclair de JacOB traverse le ciel sans toucher l’avion !'
+                );
+              } else {
+                cutsceneOutcome = 'heal';
+                planeHp = 100;
+                sound.miracle();
+                spawnParticles(h.x, h.y, '#4ade80', 26);
+                renderHud();
+                startCutscene(
+                  CUTSCENE.JACOB,
+                  CONFIG.eventCutsceneDuration,
+                  'Éclair de JacOB • 5s',
+                  'LÉGENDAIRE : 100% VIE ! (1%)',
+                  'L’éclair de JacOB recharge l’avion à 100 % de vie !'
+                );
+              }
+            }
+            return;
+          }
+          if (h.y > viewH + 55) hazards.splice(i, 1);
+        }
+      }
+
+      function updateCutscene(dt) {
+        cutsceneElapsed += dt;
+        player.propAngle += dt * 22;
+        const p = Math.min(1, cutsceneElapsed / cutsceneDuration);
+        const rem = Math.max(0, cutsceneDuration - cutsceneElapsed);
+        if (ui.cutsceneTimer) ui.cutsceneTimer.textContent = `${rem.toFixed(1)}s`;
+        if (ui.cutsceneBar) ui.cutsceneBar.style.width = `${(p * 100).toFixed(1)}%`;
+
+        if (cutsceneType === CUTSCENE.INTRO) {
+          if (p < 0.33) {
+            ui.cutsceneTag.textContent = 'Intro (1/3) • Sur Terre';
+            ui.cutsceneTitle.textContent = 'Un rêve ancien';
+            ui.cutsceneSubtitle.textContent = 'Pour la première fois de l’Histoire, l’humanité tente de voler.';
+          } else if (p < 0.66) {
+            ui.cutsceneTag.textContent = 'Intro (2/3) • L’envol';
+            ui.cutsceneTitle.textContent = 'Le moteur s’allume';
+            ui.cutsceneSubtitle.textContent = 'Évite les oiseaux YoHAN et MuhaMMED, ainsi que l’éclair de JacOB.';
+          } else {
+            ui.cutsceneTag.textContent = 'Intro (3/3) • Objectif';
+            ui.cutsceneTitle.textContent = 'Cap sur 4 000 points';
+            ui.cutsceneSubtitle.textContent = 'Atteins 4 000 points pour te reposer et dire « Je sais voler ! ».';
+          }
+        } else if (cutsceneType === CUTSCENE.OUTRO) {
+          if (p < 0.4) {
+            ui.cutsceneTag.textContent = 'Fin (1/3) • 4 000 points';
+            ui.cutsceneTitle.textContent = 'L’atterrissage';
+            ui.cutsceneSubtitle.textContent = 'Après tant d’orages et d’oiseaux, la piste apparaît enfin.';
+          } else if (p < 0.8) {
+            ui.cutsceneTag.textContent = 'Fin (2/3) • Victoire';
+            ui.cutsceneTitle.textContent = '« Je sais voler ! »';
+            ui.cutsceneSubtitle.textContent = 'Le pionnier coupe le moteur et se repose avec le sourire.';
+          } else {
+            ui.cutsceneTag.textContent = 'Fin (3/3) • Légende';
+            ui.cutsceneTitle.textContent = 'Merci d’avoir volé !';
+            ui.cutsceneSubtitle.textContent = 'Retour à l’écran d’accueil...';
+          }
+        }
+
+        if (cutsceneElapsed >= cutsceneDuration) {
+          if (cutsceneType === CUTSCENE.INTRO) {
+            setGameState(STATE.PLAYING);
+          } else if (cutsceneType === CUTSCENE.OUTRO) {
+            outroTriggered = false;
+            setGameState(STATE.MENU);
+          } else {
+            if (pendingGameOverReason) {
+              showGameOver(pendingGameOverReason);
+            } else if (score >= CONFIG.targetScore) {
+              triggerOutro();
+            } else {
+              setGameState(STATE.PLAYING);
+            }
+          }
+        }
+      }
+
+      function updateEffects(dt) {
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+        for (const cl of clouds) {
+          cl.y += cl.speed * dt;
+          if (cl.y > viewH + 60) {
+            cl.y = -60;
+            cl.x = Math.random() * viewW;
+          }
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      function drawBackground(c, w, h) {
+        const isNight = gameState === STATE.CUTSCENE && (cutsceneType === CUTSCENE.MOON || cutsceneType === CUTSCENE.JACOB);
+        const g = c.createLinearGradient(0, 0, 0, h);
+        if (isNight) {
+          g.addColorStop(0, '#0f172a');
+          g.addColorStop(1, '#1e293b');
+        } else {
+          g.addColorStop(0, '#0284c7');
+          g.addColorStop(0.55, '#38bdf8');
+          g.addColorStop(1, '#bae6fd');
+        }
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+
+        for (const cl of clouds) {
+          c.fillStyle = isNight
+            ? `rgba(148, 163, 184, ${(cl.alpha * 0.45).toFixed(2)})`
+            : `rgba(255, 255, 255, ${cl.alpha.toFixed(2)})`;
+          c.beginPath();
+          c.ellipse(cl.x, cl.y, cl.w * 0.5, cl.h * 0.5, 0, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      // Dessin du premier biplan en bois et toile
+      function drawPlane(c, x, y, tilt = 0, propAngle = 0, scale = 1) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(tilt);
+        c.scale(scale, scale);
+
+        // Ombre douce
+        c.fillStyle = 'rgba(15, 23, 42, 0.2)';
+        c.beginPath();
+        c.ellipse(0, 26, 26, 6, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Ailes principales (toile crème & bois)
+        c.fillStyle = '#fef3c7';
+        c.strokeStyle = '#92400e';
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.roundRect(-34, -6, 68, 13, 6);
+        c.fill();
+        c.stroke();
+
+        // Fuselage
+        c.fillStyle = '#b45309';
+        c.beginPath();
+        c.roundRect(-8, -22, 16, 44, 7);
+        c.fill();
+        c.stroke();
+
+        // Empennage (queue)
+        c.fillStyle = '#fde68a';
+        c.beginPath();
+        c.roundRect(-14, 16, 28, 7, 3);
+        c.fill();
+        c.stroke();
+
+        // Pilote (casque cuir)
+        c.fillStyle = '#451a03';
+        c.beginPath();
+        c.arc(0, -3, 5.5, 0, Math.PI * 2);
+        c.fill();
+
+        // Hélice tournante
+        c.save();
+        c.translate(0, -25);
+        c.strokeStyle = 'rgba(255,255,255,0.85)';
+        c.lineWidth = 3;
+        const propW = 12 + Math.abs(Math.sin(propAngle)) * 12;
+        c.beginPath();
+        c.moveTo(-propW, 0);
+        c.lineTo(propW, 0);
+        c.stroke();
+        c.restore();
+
+        c.restore();
+      }
+
+      function drawItem(c, x, y, r, kind, phase) {
+        c.save();
+        c.translate(x, y);
+        const sc = 1 + 0.08 * Math.sin(phase);
+        c.scale(sc, sc);
+        if (kind === 'sun') {
+          c.fillStyle = 'rgba(253, 224, 71, 0.32)';
+          c.beginPath();
+          c.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#facc15';
+          c.beginPath();
+          c.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+          c.fill();
+        } else {
+          // Rayon de lune
+          c.fillStyle = 'rgba(224, 231, 255, 0.3)';
+          c.beginPath();
+          c.arc(0, 0, r * 1.4, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#e0e7ff';
+          c.beginPath();
+          c.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#1e293b';
+          c.beginPath();
+          c.arc(r * 0.32, -r * 0.12, r * 0.65, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+
+      function drawHazard(c, x, y, r, kind, phase) {
+        c.save();
+        c.translate(x, y);
+        if (kind === 'yohan' || kind === 'muhammed') {
+          const wingY = Math.sin(phase) * 8;
+          c.strokeStyle = kind === 'yohan' ? '#0ea5e9' : '#dc2626';
+          c.fillStyle = kind === 'yohan' ? '#22c55e' : '#ef4444';
+          c.lineWidth = 4.5;
+          // Ailes
+          c.beginPath();
+          c.moveTo(-r * 1.4, wingY);
+          c.quadraticCurveTo(-r * 0.6, -r * 0.9, 0, 0);
+          c.quadraticCurveTo(r * 0.6, -r * 0.9, r * 1.4, wingY);
+          c.stroke();
+          // Corps
+          c.beginPath();
+          c.arc(0, 0, r * 0.52, 0, Math.PI * 2);
+          c.fill();
+          // Bec
+          c.fillStyle = '#facc15';
+          c.beginPath();
+          c.moveTo(0, r * 0.4);
+          c.lineTo(-4, r * 0.9);
+          c.lineTo(4, r * 0.9);
+          c.closePath();
+          c.fill();
+        } else {
+          // Éclair de JacOB
+          c.fillStyle = '#fde047';
+          c.strokeStyle = '#ca8a04';
+          c.lineWidth = 2.2;
+          c.beginPath();
+          c.moveTo(4, -r * 1.15);
+          c.lineTo(-10, -1);
+          c.lineTo(0, -1);
+          c.lineTo(-5, r * 1.15);
+          c.lineTo(11, -3);
+          c.lineTo(1, -3);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      function drawCutscene(c, w, h) {
+        const p = Math.min(1, cutsceneElapsed / cutsceneDuration);
+        const cx = w * 0.5;
+        const cy = h * 0.44;
+
+        if (cutsceneType === CUTSCENE.INTRO) {
+          // Sol vert en bas au début
+          const groundY = h * 0.72 + p * h * 0.35;
+          c.fillStyle = '#15803d';
+          c.fillRect(0, groundY, w, h);
+          drawPlane(c, cx + Math.sin(cutsceneElapsed * 2) * 35, cy + (1 - p) * 90, Math.sin(cutsceneElapsed * 2) * 0.08, player.propAngle, 1.45);
+        } else if (cutsceneType === CUTSCENE.OUTRO) {
+          const groundY = h * 0.68;
+          c.fillStyle = '#166534';
+          c.fillRect(0, groundY, w, h - groundY);
+          const planeY = Math.min(groundY - 22, cy - 50 + p * (groundY - cy + 40));
+          drawPlane(c, cx, planeY, 0, p > 0.7 ? 0 : player.propAngle, 1.55);
+          if (p > 0.35) {
+            c.font = '800 28px Inter, sans-serif';
+            c.textAlign = 'center';
+            c.fillStyle = '#fef08a';
+            c.fillText('« Je sais voler ! »', cx, cy - 75);
+          }
+        } else if (cutsceneType === CUTSCENE.MOON) {
+          drawItem(c, cx, cy - 75, 42, 'moon', cutsceneElapsed * 4);
+          drawPlane(c, cx, cy + 35, 0, player.propAngle, 1.35);
+        } else if (cutsceneType === CUTSCENE.YOHAN) {
+          drawPlane(c, cx - 35, cy + 25, -0.22, player.propAngle, 1.3);
+          drawHazard(c, cx + 65 - p * 120, cy - 35 + p * 60, 42, 'yohan', cutsceneElapsed * 9);
+        } else if (cutsceneType === CUTSCENE.MUHAMMED) {
+          drawPlane(c, cx - 25, cy + 20, -0.1, player.propAngle, 1.3);
+          drawHazard(c, cx + 55 - p * 95, cy - 25 + p * 40, 32, 'muhammed', cutsceneElapsed * 10);
+        } else if (cutsceneType === CUTSCENE.JACOB) {
+          if (Math.sin(cutsceneElapsed * 32) > 0.3) {
+            c.fillStyle = 'rgba(254, 240, 138, 0.25)';
+            c.fillRect(0, 0, w, h);
+          }
+          drawHazard(c, cx, cy - 35, 58, 'jacob', cutsceneElapsed * 5);
+          drawPlane(c, cx, cy + 55, cutsceneOutcome === 'die' ? p * 0.9 : 0, player.propAngle, 1.3);
+        }
+      }
+
+      function render() {
+        if (!ctx) return;
+        ctx.save();
+        if (screenShake > 0) {
+          ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+        }
+        drawBackground(ctx, viewW, viewH);
+        if (gameState === STATE.CUTSCENE) {
+          drawCutscene(ctx, viewW, viewH);
+        } else {
+          for (const it of items) drawItem(ctx, it.x, it.y, it.radius, it.kind, it.phase);
+          for (const h of hazards) drawHazard(ctx, h.x, h.y, h.radius, h.kind, h.phase);
+          if (gameState === STATE.PLAYING || gameState === STATE.PAUSED || gameState === STATE.GAMEOVER) {
+            drawPlane(ctx, player.x, player.y, player.tilt, player.propAngle, 1);
+          }
+        }
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.font = '700 15px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function updateTutorialStep() {
+        const s = TUTORIAL_STEPS[tutorialIndex];
+        if (!s) return;
+        ui.tutorialStepBadge.textContent = s.badge;
+        ui.tutorialVerdictBadge.textContent = s.verdict;
+        ui.tutorialVerdictBadge.className = `inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tracking-wider uppercase ${s.verdictClass}`;
+        ui.tutorialTitle.textContent = s.title;
+        ui.tutorialDesc.textContent = s.desc;
+        ui.btnTutorialPrev.disabled = tutorialIndex === 0;
+        ui.btnTutorialNext.textContent = tutorialIndex === TUTORIAL_STEPS.length - 1 ? 'Terminer' : 'Suivant →';
+        ui.tutorialDots.innerHTML = '';
+        TUTORIAL_STEPS.forEach((_, idx) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'h-2.5 rounded-full transition-all cursor-pointer ' + (idx === tutorialIndex ? 'w-7 bg-amber-400' : 'w-2.5 bg-slate-600');
+          dot.addEventListener('click', () => { tutorialIndex = idx; updateTutorialStep(); });
+          ui.tutorialDots.appendChild(dot);
+        });
+      }
+
+      function tutorialLoop(now) {
+        if (!ui.tutorialOverlay || ui.tutorialOverlay.classList.contains('hidden')) {
+          tutorialAnimId = null;
+          return;
+        }
+        const rect = ui.tutorialCanvas.getBoundingClientRect();
+        const w = rect.width || 360;
+        const h = rect.height || 176;
+        const t = now * 0.001;
+        tutorialCtx.clearRect(0, 0, w, h);
+        const cx = w * 0.5;
+        const cy = h * 0.5 + Math.sin(t * 3) * 5;
+        const k = TUTORIAL_STEPS[tutorialIndex].key;
+        if (k === 'plane' || k === 'outro') drawPlane(tutorialCtx, cx, cy, Math.sin(t * 2) * 0.1, t * 24, 1.3);
+        else if (k === 'sun') drawItem(tutorialCtx, cx, cy, 24, 'sun', t * 4);
+        else if (k === 'moon') drawItem(tutorialCtx, cx, cy, 24, 'moon', t * 4);
+        else if (k === 'yohan') drawHazard(tutorialCtx, cx, cy, 26, 'yohan', t * 8);
+        else if (k === 'muhammed') drawHazard(tutorialCtx, cx, cy, 24, 'muhammed', t * 9);
+        else if (k === 'jacob') drawHazard(tutorialCtx, cx, cy, 28, 'jacob', t * 4);
+        tutorialAnimId = requestAnimationFrame(tutorialLoop);
+      }
+
+      function openTutorial() {
+        tutorialIndex = 0;
+        ui.tutorialOverlay.classList.remove('hidden');
+        resizeTutorialCanvas();
+        updateTutorialStep();
+        if (!tutorialAnimId) tutorialAnimId = requestAnimationFrame(tutorialLoop);
+      }
+
+      function closeTutorial() {
+        if (ui.tutorialOverlay) ui.tutorialOverlay.classList.add('hidden');
+        if (tutorialAnimId) { cancelAnimationFrame(tutorialAnimId); tutorialAnimId = null; }
+      }
+
+      function bindEvents() {
+        window.addEventListener('resize', resizeCanvas);
+        ui.btnStart.addEventListener('click', startGame);
+        ui.btnTutorial.addEventListener('click', openTutorial);
+        ui.btnTutorialClose.addEventListener('click', closeTutorial);
+        ui.btnTutorialPrev.addEventListener('click', () => { if (tutorialIndex > 0) { tutorialIndex--; updateTutorialStep(); } });
+        ui.btnTutorialNext.addEventListener('click', () => { if (tutorialIndex < TUTORIAL_STEPS.length - 1) { tutorialIndex++; updateTutorialStep(); } else closeTutorial(); });
+        ui.btnPause.addEventListener('click', () => { if (gameState === STATE.PLAYING) setGameState(STATE.PAUSED); else if (gameState === STATE.PAUSED) setGameState(STATE.PLAYING); });
+        ui.btnResume.addEventListener('click', () => setGameState(STATE.PLAYING));
+        ui.btnRestartPause.addEventListener('click', startGame);
+        ui.btnMenuPause.addEventListener('click', () => setGameState(STATE.MENU));
+        ui.btnRetry.addEventListener('click', startGame);
+        ui.btnMenuOver.addEventListener('click', () => setGameState(STATE.MENU));
+        ui.btnMute.addEventListener('click', sound.toggleMute);
+
+        ui.bestPill.addEventListener('click', () => {
+          const now = performance.now();
+          bestPillTaps = bestPillTaps.filter((t) => now - t < 1100);
+          bestPillTaps.push(now);
+          if (bestPillTaps.length >= 3) { bestPillTaps = []; triggerOutro(); }
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (gameState !== STATE.PLAYING) return;
+          pointer.active = true;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!pointer.active || gameState !== STATE.PLAYING) return;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+        });
+        canvas.addEventListener('pointerup', () => { pointer.active = false; });
+        canvas.addEventListener('pointercancel', () => { pointer.active = false; });
+
+        window.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 2) {
+            const now = performance.now();
+            twoFingerTaps = twoFingerTaps.filter((t) => now - t < 1200);
+            twoFingerTaps.push(now);
+            if (twoFingerTaps.length >= 3) { twoFingerTaps = []; triggerOutro(); }
+          }
+        }, { passive: true });
+
+        window.addEventListener('keydown', (e) => {
+          if (['ArrowUp', 'w', 'W', 'z', 'Z'].includes(e.key)) keys.up = true;
+          if (['ArrowDown', 's', 'S'].includes(e.key)) keys.down = true;
+          if (['ArrowLeft', 'a', 'A', 'q', 'Q'].includes(e.key)) keys.left = true;
+          if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = true;
+          if (typeof e.key === 'string' && e.key.length === 1) {
+            cheatBuffer = (cheatBuffer + e.key.toLowerCase()).slice(-8);
+            if (cheatBuffer.endsWith('voler')) { cheatBuffer = ''; triggerOutro(); }
+          }
+        });
+        window.addEventListener('keyup', (e) => {
+          if (['ArrowUp', 'w', 'W', 'z', 'Z'].includes(e.key)) keys.up = false;
+          if (['ArrowDown', 's', 'S'].includes(e.key)) keys.down = false;
+          if (['ArrowLeft', 'a', 'A', 'q', 'Q'].includes(e.key)) keys.left = false;
+          if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
+        });
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        updateEffects(dt);
+        if (gameState === STATE.PLAYING) updatePlaying(dt);
+        else if (gameState === STATE.CUTSCENE) updateCutscene(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        loadBest();
+        bindEvents();
+        setGameState(STATE.MENU);
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
